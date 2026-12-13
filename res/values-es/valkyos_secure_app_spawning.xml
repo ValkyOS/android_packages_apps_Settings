@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="valkyos_secure_app_spawning">Inicio seguro de aplicaciones</string>
+    <string name="valkyos_secure_app_spawning_enable">Activar para esta aplicación</string>
+    <string name="valkyos_secure_app_spawning_restart">Al cambiar esta opción se cierra la aplicación. Volvé a abrirla para usar la nueva configuración.</string>
+    <string name="valkyos_secure_app_spawning_footer">Inicia procesos nuevos con valores independientes de protección de memoria. Está desactivado de forma predeterminada. Puede aumentar el tiempo de apertura inicial y el uso de memoria. Desactivalo para esta aplicación si presenta problemas de compatibilidad.</string>
+</resources>

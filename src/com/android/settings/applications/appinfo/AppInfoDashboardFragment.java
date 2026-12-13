@@ -298,6 +298,10 @@ public class AppInfoDashboardFragment extends DashboardFragment
 
         if (!refreshUi()) {
             setIntentAndFinish(true, true);
+        } else if (mPackageInfo != null && mPackageInfo.applicationInfo != null
+                && getPreferenceScreen() != null) {
+            com.android.settings.applications.AppExecSpawningKt.addSecureAppSpawningPreference(
+                    getPreferenceScreen(), mPackageInfo.applicationInfo);
         }
         getActivity().invalidateOptionsMenu();
     }

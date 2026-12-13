@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="valkyos_secure_app_spawning">Secure app spawning</string>
+    <string name="valkyos_secure_app_spawning_enable">Enable for this app</string>
+    <string name="valkyos_secure_app_spawning_restart">Changing this setting closes the app. Open it again to use the new setting.</string>
+    <string name="valkyos_secure_app_spawning_footer">Starts fresh app processes with independent memory protection values. Disabled by default. It may increase initial startup time and memory use. Turn it off for this app if you encounter compatibility problems.</string>
+</resources>
