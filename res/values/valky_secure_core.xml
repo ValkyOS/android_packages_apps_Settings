@@ -27,4 +27,9 @@
     <string name="vsc_changed">The setting differs from the saved reference. Review it before saving again.</string>
     <string name="vsc_invalid">Reference damaged or altered</string>
     <string name="vsc_missing">Missing reference or key</string>
+    <string name="vsc_reboot_enable">Turn on automatic security reboot</string>
+    <string name="vsc_reboot_disable">Turn off automatic security reboot</string>
+    <string name="vsc_reboot_interval">Change the time locked before reboot to %1$s</string>
+    <string name="vsc_reboot_lock">Set a screen lock with a PIN, pattern or password before making changes.</string>
+    <string name="vsc_reboot_retry">Could not apply this change. Review the current setting and try again.</string>
 </resources>

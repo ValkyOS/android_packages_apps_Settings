@@ -21,12 +21,13 @@ public class ValkySecureCore extends SettingsPreferenceFragment {
 
         final MutableLiveData<State> reference = new MutableLiveData<>();
 
-        void checkReference(Context context, boolean save) {
-            if (reference.getValue() == State.BUSY) return;
+        boolean checkReference(Context context, byte[] approved) {
+            if (reference.getValue() == State.BUSY) return false;
             reference.setValue(State.BUSY);
             Context app = context.getApplicationContext();
             ThreadUtils.postOnBackgroundThread(() ->
-                    reference.postValue(VscRebootReference.check(app, save)));
+                    reference.postValue(VscRebootReference.check(app, approved)));
+            return true;
         }
 
         void runTest() {
@@ -53,16 +54,18 @@ public class ValkySecureCore extends SettingsPreferenceFragment {
         Preference reference = findPreference("vsc_reference");
         Preference save = findPreference("vsc_save");
         reference.setOnPreferenceClickListener(pref -> {
-            state.checkReference(requireContext(), false);
+            state.checkReference(requireContext(), null);
             return true;
         });
         save.setOnPreferenceClickListener(pref -> {
+            byte[] expected = VscRebootReference.current(requireContext());
             new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.vsc_save)
                     .setMessage(R.string.vsc_confirm)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(android.R.string.ok, (dialog, which) ->
-                            state.checkReference(requireContext(), true))
+                            VscRebootAuth.request(this, getString(R.string.vsc_save), expected,
+                                    () -> state.checkReference(requireContext(), expected)))
                     .show();
             return true;
         });
@@ -105,7 +108,7 @@ public class ValkySecureCore extends SettingsPreferenceFragment {
     @Override
     public void onResume() {
         super.onResume();
-        new ViewModelProvider(this).get(TestState.class).checkReference(requireContext(), false);
+        new ViewModelProvider(this).get(TestState.class).checkReference(requireContext(), null);
     }
 
     private int level(Result result) {

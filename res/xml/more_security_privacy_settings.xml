@@ -144,7 +144,17 @@
         android:title="@string/valkyos_auto_reboot_title"
         android:summary="@string/valkyos_auto_reboot_summary"
         android:defaultValue="true"
+        android:persistent="false"
         settings:controller="com.android.settings.security.ValkyAutoRebootPreferenceController" />
+
+    <ListPreference
+        android:order="221"
+        android:key="valkyos_auto_reboot_minutes"
+        android:title="@string/valkyos_auto_reboot_interval"
+        android:dialogTitle="@string/valkyos_auto_reboot_interval"
+        android:dependency="valkyos_auto_reboot_enabled"
+        android:persistent="false"
+        settings:controller="com.android.settings.security.ValkyRebootIntervalController" />
 
     <Preference
         android:order="230"

@@ -15593,7 +15593,8 @@
 
     <!-- ValkyOS: security reboot after locked inactivity. -->
     <string name="valkyos_auto_reboot_title">Automatic security reboot</string>
-    <string name="valkyos_auto_reboot_summary">Reboots after eight continuous hours locked. After rebooting, it waits for an unlock before counting again.</string>
+    <string name="valkyos_auto_reboot_summary">Reboots after continuous screen lock. Unlocking resets the timer. After a reboot, counting waits for the first unlock.</string>
+    <string name="valkyos_auto_reboot_interval">Time locked before reboot</string>
 
     <!-- ValkyOS: per-user app install and background options (from GrapheneOS). -->
     <!-- Title of preference to enable app installs and updates [CHAR LIMIT=40] -->

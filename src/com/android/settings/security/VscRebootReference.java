@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.Arrays;
 
 import javax.crypto.AEADBadTagException;
 
@@ -20,7 +21,8 @@ final class VscRebootReference {
     enum State { BUSY, EMPTY, MATCH, DIFFERENT, INVALID, MISSING, ERROR }
 
     // Only an explicit save may replace the reference. Never write Settings.Global.
-    static synchronized State check(Context context, boolean save) {
+    static synchronized State check(Context context, byte[] approved) {
+        boolean save = approved != null;
         try {
             AtomicFile file = new AtomicFile(new File(context.createCredentialProtectedStorageContext()
                     .getNoBackupFilesDir(), "vsc-reboot-v1.bin"));
@@ -32,7 +34,8 @@ final class VscRebootReference {
             if (!hasKey && exists) return State.MISSING;
             VscKey key = VscKey.load(ALIAS, !hasKey, false);
             if (save) {
-                byte[] record = VscCipher.seal(key.key, DOMAIN, new byte[]{current(context)});
+                if (!Arrays.equals(approved, current(context))) return State.ERROR;
+                byte[] record = VscCipher.seal(key.key, DOMAIN, approved);
                 FileOutputStream out = file.startWrite();
                 try {
                     out.write(record);
@@ -42,11 +45,14 @@ final class VscRebootReference {
                     throw e;
                 }
             }
-            // 12-byte IV, one byte of state and a 16-byte tag.
-            if (file.getBaseFile().length() != 29) return State.INVALID;
+            // A legacy reference has one state byte and implicitly means eight hours.
+            long size = file.getBaseFile().length();
+            if (size != 29 && size != 31) return State.INVALID;
             byte[] value = VscCipher.open(key.key, DOMAIN, file.readFully());
-            if (value.length != 1 || (value[0] != 0 && value[0] != 1)) return State.INVALID;
-            return value[0] == current(context) ? State.MATCH : State.DIFFERENT;
+            if (value.length != 1 && value.length != 3) return State.INVALID;
+            if (value[0] != 0 && value[0] != 1) return State.INVALID;
+            if (value.length == 1) value = encode(value[0], 480);
+            return Arrays.equals(value, current(context)) ? State.MATCH : State.DIFFERENT;
         } catch (AEADBadTagException e) {
             return State.INVALID;
         } catch (Exception e) {
@@ -54,8 +60,12 @@ final class VscRebootReference {
         }
     }
 
-    private static byte current(Context context) {
-        return (byte) (Settings.Global.getInt(context.getContentResolver(), SETTING, 1) == 0
-                ? 0 : 1);
+    private static byte[] encode(int enabled, int minutes) {
+        return new byte[]{(byte) enabled, (byte) (minutes >>> 8), (byte) minutes};
+    }
+
+    static byte[] current(Context context) {
+        int enabled = Settings.Global.getInt(context.getContentResolver(), SETTING, 1);
+        return encode(enabled == 0 ? 0 : 1, ValkyRebootIntervalController.readMinutes(context));
     }
 }

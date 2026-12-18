@@ -6234,7 +6234,8 @@
 
     <!-- ValkyOS: reinicio de seguridad tras inactividad bloqueada. -->
     <string name="valkyos_auto_reboot_title">Reinicio automático de seguridad</string>
-    <string name="valkyos_auto_reboot_summary">Reinicia después de ocho horas continuas bloqueado. Tras reiniciar, espera un desbloqueo antes de volver a contar.</string>
+    <string name="valkyos_auto_reboot_summary">Reinicia tras un bloqueo continuo. Desbloquear reinicia la cuenta. Después de reiniciar, espera al primer desbloqueo para volver a contar.</string>
+    <string name="valkyos_auto_reboot_interval">Tiempo de bloqueo antes de reiniciar</string>
 
     <!-- ValkyOS: opciones por usuario de instalacion y segundo plano (de GrapheneOS). -->
     <string name="user_app_install">Instalación y actualización de apps</string>

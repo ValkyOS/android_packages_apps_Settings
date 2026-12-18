@@ -27,4 +27,9 @@
     <string name="vsc_changed">El estado es distinto del guardado. Revisá el ajuste antes de volver a guardar.</string>
     <string name="vsc_invalid">Referencia dañada o alterada</string>
     <string name="vsc_missing">Falta la referencia o su clave</string>
+    <string name="vsc_reboot_enable">Activar el reinicio automático de seguridad</string>
+    <string name="vsc_reboot_disable">Desactivar el reinicio automático de seguridad</string>
+    <string name="vsc_reboot_interval">Cambiar el tiempo de bloqueo antes del reinicio a %1$s</string>
+    <string name="vsc_reboot_lock">Configurá un PIN, patrón o contraseña de bloqueo antes de hacer cambios.</string>
+    <string name="vsc_reboot_retry">No se pudo aplicar el cambio. Revisá el ajuste actual y volvé a intentarlo.</string>
 </resources>

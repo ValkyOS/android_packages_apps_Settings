@@ -29,6 +29,8 @@ import com.android.settings.Utils;
 import com.android.settings.dashboard.DashboardFragment;
 import com.android.settings.search.BaseSearchIndexProvider;
 import com.android.settings.security.LockUnificationPreferenceController;
+import com.android.settings.security.ValkyAutoRebootPreferenceController;
+import com.android.settings.security.ValkyRebootIntervalController;
 import com.android.settings.security.trustagent.TrustAgentListPreferenceController;
 import com.android.settingslib.core.AbstractPreferenceController;
 import com.android.settingslib.core.lifecycle.Lifecycle;
@@ -72,6 +74,10 @@ public class MoreSecurityPrivacyFragment extends DashboardFragment {
     @Override
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        ValkyAutoRebootPreferenceController toggle = use(ValkyAutoRebootPreferenceController.class);
+        ValkyRebootIntervalController interval = use(ValkyRebootIntervalController.class);
+        if (toggle != null) toggle.setHost(this);
+        if (interval != null) interval.setHost(this);
         SafetyCenterUtils.replaceEnterpriseStringsForPrivacyEntries(this);
         SafetyCenterUtils.replaceEnterpriseStringsForSecurityEntries(this);
     }
