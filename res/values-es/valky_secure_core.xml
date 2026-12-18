@@ -1,0 +1,30 @@
+<resources>
+    <string name="vsc_title">Valky Secure Core</string>
+    <string name="vsc_intro">Comprobá cómo protege este dispositivo las claves de firma</string>
+    <string name="vsc_result">Nivel más alto verificado en esta prueba</string>
+    <string name="vsc_idle">Sin comprobar</string>
+    <string name="vsc_normal">Clave estándar</string>
+    <string name="vsc_strong">Solicitud de StrongBox</string>
+    <string name="vsc_run">Ejecutar autodiagnóstico</string>
+    <string name="vsc_scope">Crea claves temporales P-256, firma y verifica un mensaje aleatorio y luego borra las claves. El resultado solo se aplica a estas claves.</string>
+    <string name="vsc_busy">Comprobando…</string>
+    <string name="vsc_software">Nivel 1 · Software</string>
+    <string name="vsc_tee">Nivel 2 · TEE</string>
+    <string name="vsc_box">Nivel 3 · StrongBox</string>
+    <string name="vsc_ok">Firma verificada · %1$s</string>
+    <string name="vsc_unknown">Firma verificada, protección desconocida</string>
+    <string name="vsc_failed">No se pudo completar la prueba</string>
+    <string name="vsc_none">Sin nivel confirmado</string>
+    <string name="vsc_unavailable">StrongBox no está disponible para esta clave</string>
+    <string name="vsc_cleanup">No se pudo confirmar el borrado de la clave temporal</string>
+    <string name="vsc_reboot">Reinicio automático de seguridad</string>
+    <string name="vsc_reference">Comprobar estado actual</string>
+    <string name="vsc_save">Guardar estado actual como referencia</string>
+    <string name="vsc_detail">Cifra una copia local para comparar cuando abrís esta pantalla.</string>
+    <string name="vsc_confirm">¿Guardar el estado actual y reemplazar cualquier referencia anterior? El reinicio automático seguirá igual.</string>
+    <string name="vsc_empty">Sin referencia guardada</string>
+    <string name="vsc_match">Coincide con la referencia guardada</string>
+    <string name="vsc_changed">El estado es distinto del guardado. Revisá el ajuste antes de volver a guardar.</string>
+    <string name="vsc_invalid">Referencia dañada o alterada</string>
+    <string name="vsc_missing">Falta la referencia o su clave</string>
+</resources>

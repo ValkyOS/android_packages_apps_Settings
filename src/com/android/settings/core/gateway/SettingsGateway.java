@@ -231,6 +231,7 @@ public class SettingsGateway {
     public static final String[] ENTRY_FRAGMENTS = {
             com.android.settings.applications.AppManagePlayIntegrityApiFragment.class.getName(),
             com.android.settings.applications.AppExecSpawningFragment.class.getName(),
+            com.android.settings.security.ValkySecureCore.class.getName(),
             AdvancedConnectedDeviceDashboardFragment.class.getName(),
             CreateShortcut.class.getName(),
             BluetoothPairingDetail.class.getName(),

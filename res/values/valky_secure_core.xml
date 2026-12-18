@@ -1,0 +1,30 @@
+<resources>
+    <string name="vsc_title">Valky Secure Core</string>
+    <string name="vsc_intro">Check how this device protects signing keys</string>
+    <string name="vsc_result">Highest verified level in this test</string>
+    <string name="vsc_idle">Not tested</string>
+    <string name="vsc_normal">Standard key</string>
+    <string name="vsc_strong">StrongBox request</string>
+    <string name="vsc_run">Run self-test</string>
+    <string name="vsc_scope">Creates temporary P-256 keys, signs and verifies a random message, then deletes the keys. Results apply only to these keys.</string>
+    <string name="vsc_busy">Testing…</string>
+    <string name="vsc_software">Level 1 · Software</string>
+    <string name="vsc_tee">Level 2 · TEE</string>
+    <string name="vsc_box">Level 3 · StrongBox</string>
+    <string name="vsc_ok">Signature verified · %1$s</string>
+    <string name="vsc_unknown">Signature verified, protection unknown</string>
+    <string name="vsc_failed">Could not complete the test</string>
+    <string name="vsc_none">No level verified</string>
+    <string name="vsc_unavailable">StrongBox unavailable for this key</string>
+    <string name="vsc_cleanup">Could not confirm temporary key deletion</string>
+    <string name="vsc_reboot">Automatic security reboot</string>
+    <string name="vsc_reference">Check current setting</string>
+    <string name="vsc_save">Save current setting as reference</string>
+    <string name="vsc_detail">Encrypts a local copy for comparison when you open this screen.</string>
+    <string name="vsc_confirm">Replace any saved reference with the current setting? This does not change automatic reboot.</string>
+    <string name="vsc_empty">No reference saved</string>
+    <string name="vsc_match">Matches the saved setting</string>
+    <string name="vsc_changed">The setting differs from the saved reference. Review it before saving again.</string>
+    <string name="vsc_invalid">Reference damaged or altered</string>
+    <string name="vsc_missing">Missing reference or key</string>
+</resources>

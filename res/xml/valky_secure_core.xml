@@ -1,0 +1,17 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/vsc_title">
+    <Preference android:key="vsc_result" android:title="@string/vsc_result"
+        android:summary="@string/vsc_idle" android:selectable="false" />
+    <Preference android:key="vsc_normal" android:title="@string/vsc_normal"
+        android:summary="@string/vsc_idle" android:selectable="false" />
+    <Preference android:key="vsc_strong" android:title="@string/vsc_strong"
+        android:summary="@string/vsc_idle" android:selectable="false" />
+    <Preference android:key="vsc_run" android:title="@string/vsc_run"
+        android:summary="@string/vsc_scope" android:persistent="false" />
+    <PreferenceCategory android:title="@string/vsc_reboot">
+        <Preference android:key="vsc_reference" android:title="@string/vsc_reference"
+            android:summary="@string/vsc_busy" android:persistent="false" />
+        <Preference android:key="vsc_save" android:title="@string/vsc_save"
+            android:summary="@string/vsc_detail" android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

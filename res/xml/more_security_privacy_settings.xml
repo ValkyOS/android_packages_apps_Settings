@@ -257,4 +257,11 @@
                 android:targetPackage="com.google.attestation.verifier" />
     </Preference>
 
+    <Preference
+        android:key="valky_secure_core"
+        android:order="95"
+        android:title="@string/vsc_title"
+        android:summary="@string/vsc_intro"
+        android:fragment="com.android.settings.security.ValkySecureCore" />
+
 </PreferenceScreen>
