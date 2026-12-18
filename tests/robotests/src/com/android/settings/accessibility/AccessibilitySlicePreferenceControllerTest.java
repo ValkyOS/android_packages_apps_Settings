@@ -94,6 +94,13 @@ public class AccessibilitySlicePreferenceControllerTest {
     }
 
     @Test
+    public void sliceCannotReenableDownloadedService() {
+        mController.setChecked(false);
+        assertThat(mController.setChecked(true)).isFalse();
+        assertThat(mController.isChecked()).isFalse();
+    }
+
+    @Test
     public void setNotChecked_availableService_serviceIsDisabled() {
         mController.setChecked(false);
 
@@ -135,6 +142,7 @@ public class AccessibilitySlicePreferenceControllerTest {
         final List<AccessibilityServiceInfo> infoList = new ArrayList<>();
 
         final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.applicationInfo = new android.content.pm.ApplicationInfo();
         serviceInfo.packageName = PACKAGE_NAME;
         serviceInfo.name = CLASS_NAME;
 

@@ -27,6 +27,7 @@ import android.provider.Settings;
 import android.view.accessibility.AccessibilityManager;
 
 import com.android.settings.R;
+import com.android.settings.accessibility.a11yservice.ui.VscAccessibilityAuth;
 import com.android.settings.core.TogglePreferenceController;
 import com.android.settingslib.accessibility.AccessibilityUtils;
 
@@ -81,7 +82,8 @@ public class AccessibilitySlicePreferenceController extends TogglePreferenceCont
 
     @Override
     public boolean setChecked(boolean isChecked) {
-        if (getAccessibilityServiceInfo() == null) {
+        final AccessibilityServiceInfo info = getAccessibilityServiceInfo();
+        if (info == null || (isChecked && VscAccessibilityAuth.requiresAuth(info))) {
             return false;
         }
         AccessibilityUtils.setAccessibilityServiceState(mContext, mComponentName, isChecked);

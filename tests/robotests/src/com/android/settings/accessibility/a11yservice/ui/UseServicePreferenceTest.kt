@@ -127,6 +127,16 @@ class UseServicePreferenceTest {
     }
 
     @Test
+    fun getWritePermit_downloadedServiceEvenIfExempt_requiresInteractiveApproval() {
+        val info = createA11yServiceInfo()
+        info.resolveInfo.serviceInfo.applicationInfo.flags = 0
+        a11yManager.setAccessibilityServiceWarningExempted(info.componentName)
+        val preference = UseServicePreference(context, info, sourceMetricsCategory = 0)
+        assertThat(preference.getWritePermit(context, true, 0, 0))
+            .isEqualTo(ReadWritePermit.DISALLOW)
+    }
+
+    @Test
     fun getWritePermit_turnOn_serviceWarningNotRequired_returnAllow() {
         val a11yServiceInfo = createA11yServiceInfo()
         val preference = UseServicePreference(context, a11yServiceInfo, sourceMetricsCategory = 0)
@@ -330,7 +340,11 @@ class UseServicePreferenceTest {
                 PLACEHOLDER_A11Y_SERVICE,
                 isAlwaysOnService,
             )
-            .apply { isAccessibilityTool = true }
+            .apply {
+                isAccessibilityTool = true
+                resolveInfo.serviceInfo.applicationInfo.flags =
+                    android.content.pm.ApplicationInfo.FLAG_SYSTEM
+            }
     }
 
     private fun launchFragment(

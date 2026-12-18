@@ -79,7 +79,8 @@ class UseServicePreference(
     ) =
         when (value) {
             true ->
-                if (serviceInfo.isServiceWarningRequired(context)) ReadWritePermit.DISALLOW
+                if (VscAccessibilityAuth.requiresAuth(serviceInfo) ||
+                    serviceInfo.isServiceWarningRequired(context)) ReadWritePermit.DISALLOW
                 else ReadWritePermit.ALLOW
 
             else -> {
@@ -128,7 +129,7 @@ class UseServicePreference(
                 val allow: Boolean =
                     AccessibilityServiceWarningDialogFragment.getResultStatus(result) ==
                         AccessibilityServiceWarningDialogFragment.RESULT_STATUS_ALLOW
-                storage(context).setBoolean(key, allow)
+                if (allow) requestEnable(context)
             }
         }
 
@@ -148,7 +149,7 @@ class UseServicePreference(
                             requestKey = SERVICE_WARNING_DIALOG_REQUEST_CODE,
                         )
                     } else {
-                        storage(preference.context).setBoolean(key, true)
+                        requestEnable(context)
                     }
                 }
                 // log here since calling super.onPreferenceTreeClick will be skipped
@@ -159,6 +160,12 @@ class UseServicePreference(
 
                 false
             }
+    }
+
+    private fun requestEnable(context: PreferenceLifecycleContext) {
+        VscAccessibilityAuth.request(context, serviceInfo, shortcut = false) {
+            storage(context).setBoolean(key, true)
+        }
     }
 
     override val sensitivityLevel: Int

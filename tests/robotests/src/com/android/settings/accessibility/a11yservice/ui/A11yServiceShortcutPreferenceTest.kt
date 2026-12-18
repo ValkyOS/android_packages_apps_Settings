@@ -88,9 +88,18 @@ class A11yServiceShortcutPreferenceTest {
 
     @Before
     fun setUp() {
+        serviceInfo.resolveInfo.serviceInfo.applicationInfo.flags =
+            android.content.pm.ApplicationInfo.FLAG_SYSTEM
         setTargetSdk(Build.VERSION_CODES.R)
         setServiceWarningRequired(false)
         a11yManager.setInstalledAccessibilityServiceList(listOf(serviceInfo))
+    }
+
+    @Test
+    fun downloadedShortcutRequiresAuthenticationEvenForAccessibilityTools() {
+        serviceInfo.resolveInfo.serviceInfo.applicationInfo.flags = 0
+        setIsAccessibilityTool(true)
+        assertThat(VscAccessibilityAuth.requiresAuth(serviceInfo)).isTrue()
     }
 
     @After

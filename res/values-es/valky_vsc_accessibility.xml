@@ -1,0 +1,7 @@
+<resources>
+    <string name="vsc_access_title">Valky Secure Core · Accesibilidad</string>
+    <string name="vsc_access_service">¿Permitir el acceso de %1$s a las funciones de accesibilidad?</string>
+    <string name="vsc_access_shortcut">¿Configurar los accesos directos de accesibilidad de %1$s?</string>
+    <string name="vsc_access_lock">Configurá un PIN, patrón o contraseña de bloqueo de pantalla para autorizar este servicio.</string>
+    <string name="vsc_access_failed">No se pudo verificar la solicitud. Volvé a intentarlo desde Accesibilidad.</string>
+</resources>

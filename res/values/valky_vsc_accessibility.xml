@@ -1,0 +1,7 @@
+<resources>
+    <string name="vsc_access_title">Valky Secure Core · Accessibility</string>
+    <string name="vsc_access_service">Allow accessibility access for %1$s?</string>
+    <string name="vsc_access_shortcut">Configure accessibility shortcuts for %1$s?</string>
+    <string name="vsc_access_lock">Set a screen lock with a PIN, pattern or password to authorize this service.</string>
+    <string name="vsc_access_failed">Could not verify this request. Try again from Accessibility.</string>
+</resources>

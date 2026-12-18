@@ -157,7 +157,13 @@ class A11yServiceShortcutPreference(
         allow: Boolean,
         dialogEnum: Int,
     ) {
-        if (allow) {
+        if (!allow) {
+            context.notifyPreferenceChange(key)
+            return
+        }
+        // The widget toggles optimistically. Reflect the persisted state until approval.
+        context.notifyPreferenceChange(key)
+        VscAccessibilityAuth.request(context, serviceInfo, shortcut = true) {
             when (dialogEnum) {
                 ENABLE_WARNING_FROM_SHORTCUT -> {
                     showEditShortcutsScreen(
@@ -176,12 +182,6 @@ class A11yServiceShortcutPreference(
                     )
                 }
             }
-        } else {
-            dataStore.setBoolean(key, false)
-            // Since the dataStore aren't updated,
-            // we need to notify the preference change so that the toggle would accurately
-            // reflect the state.
-            context.notifyPreferenceChange(key)
         }
     }
 
