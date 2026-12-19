@@ -25,6 +25,9 @@
     <string name="va_original">Original</string>
     <string name="va_pulse">Pulse</string>
     <string name="va_glide">Glide</string>
-    <string name="va_info">When you connect a charger, a bolt and battery level appear around the camera for 4 seconds.</string>
+    <string name="va_music">Music and controls when unlocked</string>
+    <string name="va_both">Charging and music</string>
+    <string name="va_music_only">Music</string>
+    <string name="va_info">Tap the capsule next to the camera to control playback. When you connect a charger, the charging indicator takes priority for 4 seconds.</string>
     <string name="va_secondary">Fingerprint and wired charging</string>
 </resources>

@@ -24,6 +24,9 @@
     <string name="va_original">Original</string>
     <string name="va_pulse">Pulso</string>
     <string name="va_glide">Deslizamiento</string>
-    <string name="va_info">Al conectar el cargador, muestra un rayo y el nivel de batería alrededor de la cámara durante 4 segundos.</string>
+    <string name="va_music">Música y controles al desbloquear</string>
+    <string name="va_both">Carga y música</string>
+    <string name="va_music_only">Música</string>
+    <string name="va_info">Toca la cápsula junto a la cámara para controlar la música. Al conectar el cargador, el aviso de carga tiene prioridad durante 4 segundos.</string>
     <string name="va_secondary">Huella y carga por cable</string>
 </resources>

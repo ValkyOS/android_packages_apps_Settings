@@ -61,6 +61,7 @@ public final class ValkyAtelierFragment extends Fragment {
     private static final String THEME = "valky_atelier_theme";
     private static final String PACK = "valky_atelier_icons";
     private static final String BAR = "valky_atelier_bar";
+    private static final String MUSIC = "valky_atelier_music";
     private static final String FP = "valky_atelier_fingerprint";
     private static final String POWER = "valky_atelier_charging";
     private static final String BOOT = "persist.sys.valky.atelier_boot";
@@ -169,9 +170,22 @@ public final class ValkyAtelierFragment extends Fragment {
                     });
                 }).create();
             }
-            if (BAR.equals(key) || PACK.equals(key) || THEME.equals(key) || BOOT.equals(key)) {
-                TextView note = host.text(getString(BAR.equals(key) ? R.string.va_info
-                        : BOOT.equals(key) ? R.string.va_note : R.string.va_local),
+            if (BAR.equals(key)) {
+                String[] keys = {BAR, MUSIC};
+                TextView note = host.text(getString(R.string.va_info), 14,
+                        requireContext().getColor(R.color.atelier_subtle), false);
+                note.setPadding(host.dp(24), host.dp(8), host.dp(24), host.dp(8));
+                builder.setView(note);
+                return builder.setMultiChoiceItems(host.labels(R.string.va_capsule, R.string.va_music),
+                        new boolean[]{host.read(BAR) == 1, host.read(MUSIC) == 1},
+                        (dialog, which, enabled) -> {
+                            host.save(keys[which], enabled ? 1 : 0);
+                            ((AlertDialog) dialog).getListView().setItemChecked(which,
+                                    host.read(keys[which]) == 1);
+                        }).setNegativeButton(android.R.string.ok, null).create();
+            }
+            if (PACK.equals(key) || THEME.equals(key) || BOOT.equals(key)) {
+                TextView note = host.text(getString(BOOT.equals(key) ? R.string.va_note : R.string.va_local),
                         14, requireContext().getColor(R.color.atelier_subtle), false);
                 note.setPadding(host.dp(24), host.dp(8), host.dp(24), host.dp(8));
                 builder.setView(note);
@@ -399,7 +413,11 @@ public final class ValkyAtelierFragment extends Fragment {
 
     private View choiceTile(int icon, int title, String key) {
         String summary = options(key)[selection(key)];
-        if (BAR.equals(key)) summary = getString(R.string.va_capsule) + " · " + summary;
+        if (BAR.equals(key) && read(MUSIC) == 1) {
+            summary = getString(read(BAR) == 1 ? R.string.va_both : R.string.va_music_only);
+        } else if (BAR.equals(key) && read(BAR) == 1) {
+            summary = getString(R.string.va_capsule);
+        }
         return tile(icon, title, summary, () -> choose(key, title));
     }
 
