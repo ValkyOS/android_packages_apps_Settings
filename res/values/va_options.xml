@@ -7,11 +7,11 @@
     <string name="va_capsule">Charging capsule</string>
     <string name="va_anim">Animations</string>
     <string name="va_effects">Fingerprint, wired charging and startup</string>
-    <string name="va_fingerprint">Fingerprint ripple</string>
-    <string name="va_charging">Wired charging ripple</string>
+    <string name="va_fingerprint">Fingerprint color</string>
+    <string name="va_charging">Charging color</string>
     <string name="va_boot">Boot animation</string>
     <string name="va_local">Applies only to Valky Atelier cards.</string>
-    <string name="va_note">Use different colors for the existing effects. The boot animation applies to the whole device.</string>
+    <string name="va_note">The boot animation applies to the entire device.</string>
     <string name="va_system">System</string>
     <string name="va_glacier">Glacier</string>
     <string name="va_mint">Mint</string>
@@ -28,6 +28,23 @@
     <string name="va_music">Music and controls when unlocked</string>
     <string name="va_both">Charging and music</string>
     <string name="va_music_only">Music</string>
-    <string name="va_info">Tap the capsule next to the camera to control playback. When you connect a charger, the charging indicator takes priority for 4 seconds.</string>
+    <string name="va_info">Charging takes priority for 4 seconds. Tap the music capsule for controls. Timer and stopwatch require Clock notifications. Times are visible on the lock screen.</string>
     <string name="va_secondary">Fingerprint and wired charging</string>
+    <string name="va_timer">Timer</string>
+    <string name="va_watch">Stopwatch</string>
+    <string name="va_record">Screen recording</string>
+    <string name="va_expand">Animate expansion and collapse</string>
+    <string name="va_priority">Preferred activity</string>
+    <string name="va_color">Capsule color</string>
+    <string name="va_preview">Tap to replay the sample</string>
+    <string name="va_apply">Apply</string>
+    <string name="va_count">Enabled activities · %1$d</string>
+    <string name="va_fp_style">Fingerprint effect</string>
+    <string name="va_wire_style">Wired charging effect</string>
+    <string name="va_imprint" translatable="false">Imprint</string>
+    <string name="va_filament" translatable="false">Filament</string>
+    <string name="va_vector" translatable="false">Vector</string>
+    <string name="va_lumen" translatable="false">Lumen</string>
+    <string name="va_cell" translatable="false">Cell</string>
+    <string name="va_ribbon" translatable="false">Ribbon</string>
 </resources>

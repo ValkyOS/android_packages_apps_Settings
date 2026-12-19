@@ -6,11 +6,11 @@
     <string name="va_capsule">Cápsula de carga</string>
     <string name="va_anim">Animaciones</string>
     <string name="va_effects">Huella, carga por cable y arranque</string>
-    <string name="va_fingerprint">Onda de la huella</string>
-    <string name="va_charging">Onda de carga por cable</string>
+    <string name="va_fingerprint">Color de huella</string>
+    <string name="va_charging">Color de carga</string>
     <string name="va_boot">Animación de arranque</string>
     <string name="va_local">Solo cambia las tarjetas de Valky Atelier.</string>
-    <string name="va_note">Elige colores para los efectos existentes. La animación de arranque se aplica a todo el dispositivo.</string>
+    <string name="va_note">La animación de arranque se aplica a todo el dispositivo.</string>
     <string name="va_system">Del sistema</string>
     <string name="va_glacier">Glaciar</string>
     <string name="va_mint">Menta</string>
@@ -27,6 +27,17 @@
     <string name="va_music">Música y controles al desbloquear</string>
     <string name="va_both">Carga y música</string>
     <string name="va_music_only">Música</string>
-    <string name="va_info">Toca la cápsula junto a la cámara para controlar la música. Al conectar el cargador, el aviso de carga tiene prioridad durante 4 segundos.</string>
+    <string name="va_info">La carga tiene prioridad durante 4 segundos. Tocá la cápsula musical para ver los controles. El temporizador y el cronómetro necesitan las notificaciones de Reloj. Los tiempos se ven también en la pantalla de bloqueo.</string>
     <string name="va_secondary">Huella y carga por cable</string>
+    <string name="va_timer">Temporizador</string>
+    <string name="va_watch">Cronómetro</string>
+    <string name="va_record">Grabación de pantalla</string>
+    <string name="va_expand">Animar al expandir y contraer</string>
+    <string name="va_priority">Actividad preferida</string>
+    <string name="va_color">Color de la cápsula</string>
+    <string name="va_preview">Tocá para repetir la vista previa</string>
+    <string name="va_apply">Aplicar</string>
+    <string name="va_count">Actividades activadas · %1$d</string>
+    <string name="va_fp_style">Efecto de huella</string>
+    <string name="va_wire_style">Efecto de carga por cable</string>
 </resources>
