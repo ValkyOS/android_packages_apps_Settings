@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atelier_brand">ValkyOS · A tu manera</string>
+    <string name="atelier_summary">Relojes, fondos y ajustes rápidos</string>
+    <string name="atelier_lock">Pantalla de bloqueo</string>
+    <string name="atelier_clock">Estilo del reloj</string>
+    <string name="atelier_wallpaper">Fondos</string>
+    <string name="atelier_dark">Tema oscuro</string>
+    <string name="atelier_controls">Ajustes rápidos</string>
+    <string name="atelier_spread">Animación desde la esquina</string>
+    <string name="atelier_combined">Panel combinado</string>
+    <string name="atelier_separate">Paneles separados</string>
+    <string name="atelier_on">Activado</string>
+    <string name="atelier_off">Desactivado</string>
+    <string name="atelier_unavailable">Esta opción no está disponible en este momento.</string>
+</resources>

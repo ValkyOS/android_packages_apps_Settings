@@ -7,25 +7,51 @@
     android:id="@+id/valkyos_homepage_header"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center"
-    android:importantForAccessibility="no"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginTop="24dp"
+    android:layout_marginBottom="14dp"
+    android:background="@drawable/atelier_hero"
+    android:clickable="true"
+    android:focusable="true"
     android:orientation="vertical"
-    android:paddingTop="24dp"
-    android:paddingBottom="16dp">
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="16dp">
 
-    <ImageView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/valkyos_homepage_logo" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="top"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/atelier_brand"
+            android:textColor="@color/atelier_accent"
+            android:textSize="13sp" />
+
+        <ImageView
+            android:layout_width="104dp"
+            android:layout_height="68dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/atelier_mark" />
+    </LinearLayout>
 
     <TextView
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:fontFamily="sans-serif-medium"
-        android:text="@string/valkyos_homepage_name"
-        android:textColor="?android:attr/textColorPrimary"
+        android:letterSpacing="-0.03"
+        android:text="@string/atelier_title"
+        android:textColor="@color/atelier_text"
         android:textSize="30sp" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/atelier_summary"
+        android:textColor="@color/atelier_subtle"
+        android:textSize="14sp" />
 </LinearLayout>

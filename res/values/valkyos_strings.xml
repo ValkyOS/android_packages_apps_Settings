@@ -122,6 +122,10 @@
         <item>Samurai</item>
         <item>Gateway</item>
         <item>Tall</item>
+        <item>Atelier · Split</item>
+        <item>Atelier · Line Pill</item>
+        <item>Atelier · Editorial</item>
+        <item>Atelier · Glass Quad</item>
     </string-array>
     <string name="valkyos_panel_animation_category">Panel animation</string>
     <string name="valkyos_qs_corner_spread_title">Corner spread for combined panel</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="atelier_start">#E1EBFF</color>
+    <color name="atelier_end">#F5F6FA</color>
+    <color name="atelier_text">#152038</color>
+    <color name="atelier_subtle">#414E68</color>
+    <color name="atelier_accent">#2456A8</color>
+    <color name="atelier_edge">#D1DBEE</color>
+    <color name="atelier_surface">#EDF1F8</color>
+    <color name="atelier_disc">#DCE7FF</color>
+</resources>

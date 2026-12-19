@@ -112,6 +112,10 @@
         <item>Samurái</item>
         <item>Gateway</item>
         <item>Alto</item>
+        <item>Atelier · Split</item>
+        <item>Atelier · Line Pill</item>
+        <item>Atelier · Editorial</item>
+        <item>Atelier · Glass Quad</item>
     </string-array>
     <string name="valkyos_panel_animation_category">Animación del panel</string>
     <string name="valkyos_qs_corner_spread_title">Expansión desde la esquina en el panel combinado</string>

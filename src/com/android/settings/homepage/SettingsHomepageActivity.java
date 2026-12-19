@@ -254,6 +254,8 @@ public class SettingsHomepageActivity extends FragmentActivity implements
 
         setupEdgeToEdge();
         setContentView(R.layout.settings_homepage_container);
+        findViewById(R.id.valkyos_homepage_header).setOnClickListener(
+                v -> ValkyAtelierFragment.open(this));
 
         mIsTwoPane = ActivityEmbeddingUtils.isAlreadyEmbedded(this);
 

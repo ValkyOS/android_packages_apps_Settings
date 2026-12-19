@@ -1,0 +1,72 @@
+<resources>
+    <array name="va_dark">
+        <item>@drawable/va_dark_glass</item>
+        <item>@drawable/va_dark_solid</item>
+        <item>@drawable/va_dark_line</item>
+        <item>@drawable/va_dark_soft</item>
+        <item>@drawable/va_dark_dots</item>
+    </array>
+    <array name="va_system">
+        <item>@drawable/va_system_glass</item>
+        <item>@drawable/va_system_solid</item>
+        <item>@drawable/va_system_line</item>
+        <item>@drawable/va_system_soft</item>
+        <item>@drawable/va_system_dots</item>
+    </array>
+    <array name="va_wallpaper">
+        <item>@drawable/va_wallpaper_glass</item>
+        <item>@drawable/va_wallpaper_solid</item>
+        <item>@drawable/va_wallpaper_line</item>
+        <item>@drawable/va_wallpaper_soft</item>
+        <item>@drawable/va_wallpaper_dots</item>
+    </array>
+    <array name="va_refresh">
+        <item>@drawable/va_refresh_glass</item>
+        <item>@drawable/va_refresh_solid</item>
+        <item>@drawable/va_refresh_line</item>
+        <item>@drawable/va_refresh_soft</item>
+        <item>@drawable/va_refresh_dots</item>
+    </array>
+    <array name="va_sun">
+        <item>@drawable/va_sun_glass</item>
+        <item>@drawable/va_sun_solid</item>
+        <item>@drawable/va_sun_line</item>
+        <item>@drawable/va_sun_soft</item>
+        <item>@drawable/va_sun_dots</item>
+    </array>
+    <array name="va_apps">
+        <item>@drawable/va_apps_glass</item>
+        <item>@drawable/va_apps_solid</item>
+        <item>@drawable/va_apps_line</item>
+        <item>@drawable/va_apps_soft</item>
+        <item>@drawable/va_apps_dots</item>
+    </array>
+    <array name="va_data">
+        <item>@drawable/va_data_glass</item>
+        <item>@drawable/va_data_solid</item>
+        <item>@drawable/va_data_line</item>
+        <item>@drawable/va_data_soft</item>
+        <item>@drawable/va_data_dots</item>
+    </array>
+    <array name="va_battery">
+        <item>@drawable/va_battery_glass</item>
+        <item>@drawable/va_battery_solid</item>
+        <item>@drawable/va_battery_line</item>
+        <item>@drawable/va_battery_soft</item>
+        <item>@drawable/va_battery_dots</item>
+    </array>
+    <array name="va_gestures">
+        <item>@drawable/va_gestures_glass</item>
+        <item>@drawable/va_gestures_solid</item>
+        <item>@drawable/va_gestures_line</item>
+        <item>@drawable/va_gestures_soft</item>
+        <item>@drawable/va_gestures_dots</item>
+    </array>
+    <array name="va_lock">
+        <item>@drawable/va_lock_glass</item>
+        <item>@drawable/va_lock_solid</item>
+        <item>@drawable/va_lock_line</item>
+        <item>@drawable/va_lock_soft</item>
+        <item>@drawable/va_lock_dots</item>
+    </array>
+</resources>

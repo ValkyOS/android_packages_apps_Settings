@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="atelier_scroll" />
+    <string name="atelier_title" translatable="false">Valky Atelier</string>
+    <string name="atelier_brand">ValkyOS · Make it yours</string>
+    <string name="atelier_summary">Clocks, wallpaper and quick settings</string>
+    <string name="atelier_lock">Lock screen</string>
+    <string name="atelier_clock">Clock style</string>
+    <string name="atelier_wallpaper">Wallpaper</string>
+    <string name="atelier_dark">Dark theme</string>
+    <string name="atelier_controls">Quick settings</string>
+    <string name="atelier_spread">Corner animation</string>
+    <string name="atelier_combined">Combined panel</string>
+    <string name="atelier_separate">Separate panels</string>
+    <string name="atelier_on">On</string>
+    <string name="atelier_off">Off</string>
+    <string name="atelier_unavailable">This option is unavailable right now.</string>
+</resources>

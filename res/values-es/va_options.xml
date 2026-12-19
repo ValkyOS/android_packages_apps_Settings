@@ -1,0 +1,29 @@
+<resources>
+    <string name="va_theme">Tema de Atelier</string>
+    <string name="va_icons">Iconos de Atelier</string>
+    <string name="va_status">Barra de estado</string>
+    <string name="va_stats">Reloj, iconos y batería</string>
+    <string name="va_capsule">Cápsula de carga</string>
+    <string name="va_anim">Animaciones</string>
+    <string name="va_effects">Huella, carga por cable y arranque</string>
+    <string name="va_fingerprint">Onda de la huella</string>
+    <string name="va_charging">Onda de carga por cable</string>
+    <string name="va_boot">Animación de arranque</string>
+    <string name="va_local">Solo cambia las tarjetas de Valky Atelier.</string>
+    <string name="va_note">Elige colores para los efectos existentes. La animación de arranque se aplica a todo el dispositivo.</string>
+    <string name="va_system">Del sistema</string>
+    <string name="va_glacier">Glaciar</string>
+    <string name="va_mint">Menta</string>
+    <string name="va_orchid">Orquídea</string>
+    <string name="va_amber">Ámbar</string>
+    <string name="va_glass">Cristal dúo</string>
+    <string name="va_solid">Sólido</string>
+    <string name="va_line">Línea</string>
+    <string name="va_soft">Suave</string>
+    <string name="va_dots">Matriz de puntos</string>
+    <string name="va_original">Original</string>
+    <string name="va_pulse">Pulso</string>
+    <string name="va_glide">Deslizamiento</string>
+    <string name="va_info">Al conectar el cargador, muestra un rayo y el nivel de batería alrededor de la cámara durante 4 segundos.</string>
+    <string name="va_secondary">Huella y carga por cable</string>
+</resources>
