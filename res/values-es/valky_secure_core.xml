@@ -32,4 +32,17 @@
     <string name="vsc_reboot_interval">Cambiar el tiempo de bloqueo antes del reinicio a %1$s</string>
     <string name="vsc_reboot_lock">Configurá un PIN, patrón o contraseña de bloqueo antes de hacer cambios.</string>
     <string name="vsc_reboot_retry">No se pudo aplicar el cambio. Revisá el ajuste actual y volvé a intentarlo.</string>
+    <string name="vsc_reset_title">PIN de emergencia</string>
+    <string name="vsc_reset_message">Al ingresar este PIN en el bloqueo o cuando Android pida el PIN del dispositivo, se iniciará un restablecimiento de fábrica sin otra confirmación. Usá la misma cantidad de cifras que tu PIN habitual (4–16) y cambiá al menos dos.</string>
+    <string name="vsc_reset_owner">PIN de bloqueo actual</string>
+    <string name="vsc_reset_new">Nuevo PIN de emergencia</string>
+    <string name="vsc_reset_repeat">Repetí el PIN de emergencia</string>
+    <string name="vsc_reset_need_pin">Requiere un bloqueo con PIN numérico</string>
+    <string name="vsc_reset_invalid">Revisá la longitud, la repetición y las diferencias</string>
+    <string name="vsc_reset_error">No se pudo confirmar el estado. Volvé a comprobarlo.</string>
+    <string name="vsc_reset_off">Desactivado</string>
+    <string name="vsc_reset_off_action">Desactivar</string>
+    <string name="vsc_reset_ready">Activo · Borrado de datos y solicitud de borrado de eSIM</string>
+    <string name="vsc_reset_consent">Entiendo que perderé los datos de todos los usuarios y que se pedirá borrar las eSIM. Podría necesitar reactivarlas con mi operador.</string>
+    <string name="vsc_reset_enable">Activar borrado</string>
 </resources>

@@ -16,6 +16,8 @@ import com.android.settings.security.VscRebootReference.State;
 import com.android.settingslib.utils.ThreadUtils;
 
 public class ValkySecureCore extends SettingsPreferenceFragment {
+    private ValkyEmergencyDialog emergency;
+
     public static class TestState extends ViewModel {
         final MutableLiveData<Result[]> results = new MutableLiveData<>();
 
@@ -50,6 +52,7 @@ public class ValkySecureCore extends SettingsPreferenceFragment {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         addPreferencesFromResource(R.xml.valky_secure_core);
+        emergency = new ValkyEmergencyDialog(this, findPreference("vsc_reset"));
         TestState state = new ViewModelProvider(this).get(TestState.class);
         Preference reference = findPreference("vsc_reference");
         Preference save = findPreference("vsc_save");
@@ -108,7 +111,14 @@ public class ValkySecureCore extends SettingsPreferenceFragment {
     @Override
     public void onResume() {
         super.onResume();
+        emergency.refresh();
         new ViewModelProvider(this).get(TestState.class).checkReference(requireContext(), null);
+    }
+
+    @Override
+    public void onPause() {
+        emergency.close();
+        super.onPause();
     }
 
     private int level(Result result) {

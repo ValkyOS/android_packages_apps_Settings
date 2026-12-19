@@ -32,4 +32,17 @@
     <string name="vsc_reboot_interval">Change the time locked before reboot to %1$s</string>
     <string name="vsc_reboot_lock">Set a screen lock with a PIN, pattern or password before making changes.</string>
     <string name="vsc_reboot_retry">Could not apply this change. Review the current setting and try again.</string>
+    <string name="vsc_reset_title">Emergency PIN</string>
+    <string name="vsc_reset_message">Entering this PIN on the lock screen or when Android requests the device PIN starts a factory reset without further confirmation. Match the length of your usual PIN (4–16 digits) and change at least two digits.</string>
+    <string name="vsc_reset_owner">Current device PIN</string>
+    <string name="vsc_reset_new">New emergency PIN</string>
+    <string name="vsc_reset_repeat">Repeat emergency PIN</string>
+    <string name="vsc_reset_need_pin">Requires a numeric screen lock</string>
+    <string name="vsc_reset_invalid">Check length, confirmation and differences</string>
+    <string name="vsc_reset_error">Could not confirm the status. Check it again.</string>
+    <string name="vsc_reset_off">Off</string>
+    <string name="vsc_reset_off_action">Disable</string>
+    <string name="vsc_reset_ready">On · Factory reset and eSIM removal request</string>
+    <string name="vsc_reset_consent">I understand that all users will lose their data and eSIM deletion will be requested. Carrier reactivation may be needed.</string>
+    <string name="vsc_reset_enable">Enable reset</string>
 </resources>
