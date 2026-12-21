@@ -47,6 +47,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
+import com.android.settings.security.VscNotificationAuth;
 import com.android.settings.SettingsActivity;
 import com.android.settings.applications.AppInfoBase;
 import com.android.settings.bluetooth.Utils;
@@ -254,6 +255,7 @@ public class NotificationAccessDetails extends DashboardFragment {
     // Dialogs only have access to the parent fragment, not the controller, so pass the information
     // along to keep business logic out of this file
     public void disable(final ComponentName cn) {
+        mVscAuth.cancel();
         final PreferenceScreen screen = getPreferenceScreen();
         ApprovalPreferenceController apc = use(ApprovalPreferenceController.class);
         apc.disable(cn);
@@ -265,7 +267,25 @@ public class NotificationAccessDetails extends DashboardFragment {
         });
     }
 
+    private final VscNotificationAuth mVscAuth = new VscNotificationAuth();
+
+    @Override
+    public void onDestroyView() {
+        mVscAuth.cancel();
+        super.onDestroyView();
+    }
+
     protected void enable(ComponentName cn) {
+        if (!isAdded() || !Objects.equals(cn, mComponentName)) return;
+        mVscAuth.request(requireActivity(), cn, mUserId, approved -> {
+            if (approved && isAdded() && getView() != null && Objects.equals(cn, mComponentName)
+                    && refreshUi()) {
+                grantAfterAuthentication(cn);
+            }
+        });
+    }
+
+    private void grantAfterAuthentication(ComponentName cn) {
         final PreferenceScreen screen = getPreferenceScreen();
         ApprovalPreferenceController apc = use(ApprovalPreferenceController.class);
         apc.enable(cn);

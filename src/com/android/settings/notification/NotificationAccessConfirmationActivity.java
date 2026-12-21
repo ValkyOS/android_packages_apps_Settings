@@ -49,6 +49,7 @@ import androidx.annotation.Nullable;
 import com.android.internal.app.AlertActivity;
 import com.android.internal.app.AlertController;
 import com.android.settings.R;
+import com.android.settings.security.VscNotificationAuth;
 
 import java.util.List;
 
@@ -160,10 +161,22 @@ public class NotificationAccessConfirmationActivity extends Activity
         getWindow().setCloseOnTouchOutside(false);
     }
 
-    private void onAllow() {
-        mNm.setNotificationListenerAccessGranted(mComponentName, true);
+    private final VscNotificationAuth mVscAuth = new VscNotificationAuth();
 
-        finish();
+    @Override
+    protected void onDestroy() {
+        mVscAuth.cancel();
+        super.onDestroy();
+    }
+
+    private void onAllow() {
+        final ComponentName target = mComponentName;
+        mVscAuth.request(this, target, mUserId, approved -> {
+            if (approved && target.equals(mComponentName)) {
+                mNm.setNotificationListenerAccessGranted(target, true);
+            }
+            finish();
+        });
     }
 
     @Override
@@ -178,9 +191,8 @@ public class NotificationAccessConfirmationActivity extends Activity
 
     @Override
     public void dismiss() {
-        // This is called after the click, since we finish when handling the
-        // click, don't do that again here.
-        if (!isFinishing()) {
+        // The alert dismisses automatically while authentication is pending.
+        if (!isFinishing() && !mVscAuth.isPending()) {
             finish();
         }
     }
