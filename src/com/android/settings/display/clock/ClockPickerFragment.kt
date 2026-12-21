@@ -6,6 +6,11 @@
 package com.android.settings.display.clock
 
 import android.app.WallpaperManager
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.launch
 import com.android.settings.homepage.ValkyAtelierFragment
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
@@ -207,12 +212,6 @@ class ClockPickerFragment : Fragment() {
         Toast.makeText(ctx, R.string.valkyos_clock_style_restart, Toast.LENGTH_SHORT).show()
         Settings.Secure.putIntForUser(
             ctx.contentResolver,
-            ClockUtils.SETTING_CLOCK_STYLE,
-            clockStyle,
-            UserHandle.USER_CURRENT
-        )
-        Settings.Secure.putIntForUser(
-            ctx.contentResolver,
             ClockUtils.SETTING_CLOCK_SIZE,
             clockSize,
             UserHandle.USER_CURRENT
@@ -227,6 +226,13 @@ class ClockPickerFragment : Fragment() {
             ctx.contentResolver,
             ClockUtils.SETTING_CLOCK_CUSTOM_COLOR,
             customColor,
+            UserHandle.USER_CURRENT
+        )
+        // Switching style may restart SystemUI. Publish it after all appearance fields.
+        Settings.Secure.putIntForUser(
+            ctx.contentResolver,
+            ClockUtils.SETTING_CLOCK_STYLE,
+            clockStyle,
             UserHandle.USER_CURRENT
         )
     }
@@ -247,19 +253,39 @@ fun ClockPickerScreen(
     val clockNames = stringArrayResource(R.array.valkyos_clock_style_entries)
     val clockLayouts = remember { ClockUtils.CLOCK_LAYOUTS }
     var gallery by rememberSaveable { mutableIntStateOf(0) }
-    val styles = remember(gallery, initialClock) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("atelier_clocks", 0) }
+    var favorites by remember(prefs) {
+        mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet().orEmpty())
+    }
+    val initialParts = remember {
+        AtelierClock.decode(Settings.Secure.getStringForUser(context.contentResolver,
+            AtelierClock.COLORS, UserHandle.USER_CURRENT)).joinToString(",")
+    }
+    val initialOffset = remember {
+        Settings.Secure.getIntForUser(context.contentResolver,
+            Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_TOP, 15,
+            UserHandle.USER_CURRENT).coerceIn(0, 60)
+    }
+    var offset by rememberSaveable { mutableIntStateOf(initialOffset) }
+    var parts by rememberSaveable { mutableStateOf(initialParts) }
+    val grid = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    val styles = remember(gallery, initialClock, favorites) {
         val atelier = setOf(R.layout.keyguard_clock_atelier_pillar,
             R.layout.keyguard_clock_atelier_pill, R.layout.keyguard_clock_atelier_vogue,
-            R.layout.keyguard_clock_atelier_quad)
+            R.layout.keyguard_clock_atelier_quad, R.layout.keyguard_clock_atelier_swiss,
+            R.layout.keyguard_clock_atelier_bauhaus, R.layout.keyguard_clock_atelier_dots,
+            R.layout.keyguard_clock_atelier_chrono)
         clockLayouts.indices.filter { index ->
             when (gallery) {
                 1 -> clockLayouts[index] in atelier
+                3 -> index.toString() in favorites
                 2 -> index == initialClock.coerceIn(clockLayouts.indices)
                 else -> true
             }
         }
     }
-    val context = LocalContext.current
     val hostView = LocalView.current
 
     val wallpaperBitmap: ImageBitmap? = remember {
@@ -282,6 +308,8 @@ fun ClockPickerScreen(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val hasSelectionChange = selectedClock != initialClock ||
+        (selectedClock != 0 && offset != initialOffset) ||
+        (selectedClock in 68..75 && parts != initialParts) ||
         selectedSize != initialSize ||
         selectedColorMode != initialColorMode ||
         selectedCustomColor != initialCustomColor
@@ -293,6 +321,7 @@ fun ClockPickerScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Adaptive(148.dp),
             contentPadding = PaddingValues(
                 start = 12.dp,
@@ -311,6 +340,11 @@ fun ClockPickerScreen(
                 span = { GridItemSpan(maxLineSpan) }
             ) {
                 ClockCustomizationCard(
+                    wallpaper = wallpaperBitmap,
+                    offset = offset,
+                    parts = parts,
+                    onPartsChange = { parts = it },
+                    onOffsetChange = { offset = it },
                     selectedClock = selectedClock,
                     clockSize = selectedSize,
                     colorMode = selectedColorMode,
@@ -324,10 +358,15 @@ fun ClockPickerScreen(
             item(key = "atelier_filters", span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(R.string.va_all_clocks, R.string.atelier_title, R.string.va_current)
+                    listOf(R.string.va_all_clocks, R.string.atelier_title, R.string.va_current, R.string.v124_fav)
                         .forEachIndexed { i, label ->
                             ColorModeChip(gallery == i, stringResource(label)) { gallery = i }
                         }
+                }
+            }
+            if (styles.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(stringResource(R.string.v124_empty), Modifier.padding(16.dp))
                 }
             }
             items(
@@ -343,13 +382,33 @@ fun ClockPickerScreen(
                     wallpaper = wallpaperBitmap,
                     clockSize = selectedSize,
                     previewColor = previewColor,
-                    onClick = { selectedClock = index }
+                    parts = parts,
+                    baseTint = if (selectedColorMode == ClockUtils.COLOR_MODE_DEFAULT) 0 else previewColor,
+                    favorite = index.toString() in favorites,
+                    onFavorite = {
+                        val id = index.toString()
+                        favorites = if (id in favorites) favorites - id else favorites + id
+                        prefs.edit().putStringSet("favorites", favorites).apply()
+                    },
+                    onClick = {
+                        selectedClock = index
+                        scope.launch { grid.scrollToItem(0) }
+                    }
                 )
             }
         }
 
         ExtendedFloatingActionButton(
             onClick = {
+                if (selectedClock in 68..75 && parts != initialParts) {
+                    Settings.Secure.putStringForUser(context.contentResolver,
+                        AtelierClock.COLORS, parts, UserHandle.USER_CURRENT)
+                }
+                if (selectedClock != 0 && offset != initialOffset) {
+                    Settings.Secure.putIntForUser(context.contentResolver,
+                        Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_TOP,
+                        offset, UserHandle.USER_CURRENT)
+                }
                 onApply(
                     selectedClock,
                     selectedSize,
@@ -373,7 +432,139 @@ fun ClockPickerScreen(
 }
 
 @Composable
+private fun PartSelector(parts: String, fallback: Int, change: (String) -> Unit) {
+    val colors = remember(parts) { AtelierClock.decode(parts) }
+    var editing by rememberSaveable { mutableIntStateOf(-1) }
+    Text(stringResource(R.string.v124_parts), style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(R.string.v124_hour, R.string.v124_minute, R.string.v124_date)
+            .forEachIndexed { i, label ->
+                OutlinedButton(onClick = { editing = i }) {
+                    if (colors[i] != 0) {
+                        Box(Modifier.padding(end = 6.dp).size(14.dp)
+                            .background(Color(colors[i]), CircleShape))
+                    }
+                    Text(stringResource(label))
+                }
+            }
+    }
+    if (colors.any { it != 0 }) {
+        TextButton(onClick = { change("0,0,0") }) { Text(stringResource(R.string.v124_inherit)) }
+    }
+    if (editing in 0..2) {
+        ClockColorHexDialog(
+            currentColor = colors[editing].takeIf { it != 0 } ?: fallback,
+            onDismiss = { editing = -1 },
+            onColorSelected = { value ->
+                if (editing in 0..2) {
+                    change(colors.copyOf().also { it[editing] = value or AndroidColor.BLACK }
+                        .joinToString(","))
+                }
+                editing = -1
+            }
+        )
+    }
+}
+
+@Composable
+private fun ClockStage(
+    id: Int, wallpaper: ImageBitmap?, size: Int, mode: String, custom: Int,
+    parts: String, offset: Int, setOffset: (Int) -> Unit
+) {
+    var compact by rememberSaveable { mutableStateOf(false) }
+    val tint = resolvePreviewClockColor(LocalContext.current, mode, custom)
+    val original = remember(id) { WeakHashMap<android.widget.TextView, Int>() }
+    Row(Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ColorModeChip(!compact, stringResource(R.string.v124_large)) { compact = false }
+        ColorModeChip(compact, stringResource(R.string.v124_small)) { compact = true }
+    }
+    Surface(shape = RoundedCornerShape(22.dp), color = Color(0xff192234)) {
+        Box(Modifier.fillMaxWidth().height(232.dp)) {
+            wallpaper?.let {
+                Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+            androidx.compose.runtime.key(id) {
+                AndroidView(factory = { ctx ->
+                    ClockStageView(ctx).apply {
+                        LayoutInflater.from(ctx).inflate(ClockUtils.CLOCK_LAYOUTS[id], this, true)
+                        captureOriginalTextColors(this, original)
+                    }
+                }, update = { host ->
+                    if (id in 68..75) {
+                        AtelierClock.applyParts(host, parts,
+                            if (mode == ClockUtils.COLOR_MODE_DEFAULT) 0 else tint, false)
+                    } else {
+                        applyPreviewTextColor(host, original,
+                            if (id in ClockUtils.NO_COLOR_CLOCKS) null else tint)
+                    }
+                    host.zoom = size / 100f
+                    host.compact = compact
+                    host.offset = offset
+                    host.requestLayout()
+                }, modifier = Modifier.fillMaxSize())
+            }
+            if (compact) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(14.dp).fillMaxWidth()
+                    .height(44.dp).background(Color(0xdd151823), RoundedCornerShape(20.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth(.6f).height(5.dp)
+                        .background(Color(0x99ffffff), CircleShape))
+                }
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+        .horizontalScroll(rememberScrollState())) {
+        Text(stringResource(R.string.v124_position, offset), style = MaterialTheme.typography.labelLarge)
+        TextButton(onClick = { setOffset(15) }) { Text(stringResource(R.string.v124_reset)) }
+    }
+    Slider(value = offset.toFloat(), onValueChange = { setOffset(it.roundToInt()) },
+        valueRange = 0f..60f, enabled = !compact)
+}
+
+// Measure at phone width before scaling. Small previews must not wrap the clock text.
+private class ClockStageView(context: android.content.Context) : FrameLayout(context) {
+    var zoom = 1f
+    var offset = 15
+    var compact = false
+    private val dp = resources.displayMetrics.density
+
+    override fun onMeasure(w: Int, h: Int) {
+        setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h))
+        val phone = (resources.configuration.screenWidthDp.coerceIn(320, 480) * dp).toInt()
+        getChildAt(0)?.measure(MeasureSpec.makeMeasureSpec(phone, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val face = getChildAt(0) ?: return
+        val w = face.measuredWidth.coerceAtLeast(1)
+        val h = face.measuredHeight.coerceAtLeast(1)
+        val top = (32 + minOf(offset, if (compact || resources.configuration.screenHeightDp < 540)
+            15 else 60)) * dp
+        val safeZoom = (face as? AtelierClock)?.fitZoom(zoom) ?: zoom
+        val factor = if (compact) minOf(.5f, 140 * dp / (h * maxOf(1f, safeZoom))) else 1f
+        val fit = minOf(width.toFloat() / w, height / (400 * dp),
+            height / (top + h * safeZoom * factor + 8 * dp))
+        face.layout(0, 0, w, h)
+        face.pivotX = 0f
+        face.pivotY = 0f
+        face.scaleX = fit * safeZoom * factor
+        face.scaleY = face.scaleX
+        face.translationX = (width - w * face.scaleX) / 2
+        face.translationY = top * fit
+    }
+}
+
+@Composable
 private fun ClockCustomizationCard(
+    wallpaper: ImageBitmap?,
+    offset: Int,
+    parts: String,
+    onPartsChange: (String) -> Unit,
+    onOffsetChange: (Int) -> Unit,
     selectedClock: Int,
     clockSize: Int,
     colorMode: String,
@@ -397,6 +588,10 @@ private fun ClockCustomizationCard(
                 style = MaterialTheme.typography.titleMedium
             )
 
+            if (selectedClock != 0) {
+                ClockStage(selectedClock, wallpaper, clockSize, colorMode, customColor,
+                    parts, offset, onOffsetChange)
+            }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.valkyos_clock_color_title),
@@ -457,6 +652,10 @@ private fun ClockCustomizationCard(
                 }
             }
 
+            if (selectedClock in 68..75) {
+                PartSelector(parts, resolvePreviewClockColor(LocalContext.current,
+                    colorMode, customColor), onPartsChange)
+            }
             if (selectedClock == 0) {
                 Text(
                     text = stringResource(R.string.valkyos_clock_default_style_info),
@@ -536,19 +735,36 @@ private fun ClockColorHexDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.valkyos_clock_choose_color)) },
         text = {
-            OutlinedTextField(
-                value = colorText,
-                onValueChange = {
-                    colorText = it
-                    invalid = false
-                },
-                label = { Text(stringResource(R.string.valkyos_clock_color_hex_label)) },
-                isError = invalid,
-                supportingText = if (invalid) {
-                    { Text(stringResource(R.string.valkyos_clock_color_invalid)) }
-                } else null,
-                singleLine = true
-            )
+            Column {
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PRESET_CLOCK_COLORS.forEach { preset ->
+                        val hex = String.format("#%06X", preset and 0x00ffffff)
+                        Box(Modifier.size(44.dp).semantics { contentDescription = hex }
+                            .clickable { colorText = hex; invalid = false }.padding(5.dp)
+                            .background(Color(preset), CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            if (hex.equals(colorText, ignoreCase = true)) {
+                                Box(Modifier.size(10.dp).background(Color.Black, CircleShape))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = colorText,
+                    onValueChange = {
+                        colorText = it
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.valkyos_clock_color_hex_label)) },
+                    isError = invalid,
+                    supportingText = if (invalid) {
+                        { Text(stringResource(R.string.valkyos_clock_color_invalid)) }
+                    } else null,
+                    singleLine = true
+                )
+            }
         },
         confirmButton = {
             TextButton(
@@ -581,6 +797,10 @@ private fun ClockItem(
     wallpaper: ImageBitmap?,
     clockSize: Int,
     previewColor: Int,
+    parts: String,
+    baseTint: Int,
+    favorite: Boolean,
+    onFavorite: () -> Unit,
     onClick: () -> Unit
 ) {
     val originalTextColors = remember(layoutRes) { WeakHashMap<android.widget.TextView, Int>() }
@@ -642,7 +862,9 @@ private fun ClockItem(
                             }
                             child.scaleX = scale
                             child.scaleY = scale
-                            applyPreviewTextColor(
+                            if (styleIndex in 68..75) {
+                                AtelierClock.applyParts(child, parts, baseTint, false)
+                            } else applyPreviewTextColor(
                                 child,
                                 originalTextColors,
                                 if (styleIndex == 0 ||
@@ -658,6 +880,16 @@ private fun ClockItem(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                val action = stringResource(if (favorite) R.string.v124_remove else R.string.v124_add)
+                Box(Modifier.align(Alignment.TopStart).size(48.dp)
+                    .semantics { contentDescription = "$action · $name" }
+                    .clickable(onClick = onFavorite), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(32.dp).background(Color(0x99000000), CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Text(if (favorite) "♥" else "♡", fontSize = 21.sp,
+                            color = if (favorite) Color(0xffff91ad) else Color.White)
+                    }
+                }
                 if (isSelected) {
                     Icon(
                         Icons.Default.CheckCircle,

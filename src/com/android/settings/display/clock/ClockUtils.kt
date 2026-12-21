@@ -100,5 +100,9 @@ object ClockUtils {
         R.layout.keyguard_clock_atelier_pill, // 69
         R.layout.keyguard_clock_atelier_vogue, // 70
         R.layout.keyguard_clock_atelier_quad, // 71
+        R.layout.keyguard_clock_atelier_swiss, // 72
+        R.layout.keyguard_clock_atelier_bauhaus, // 73
+        R.layout.keyguard_clock_atelier_dots, // 74
+        R.layout.keyguard_clock_atelier_chrono, // 75
     )
 }

@@ -116,6 +116,10 @@
         <item>Atelier · Line Pill</item>
         <item>Atelier · Editorial</item>
         <item>Atelier · Glass Quad</item>
+        <item>Atelier · Swiss Analog</item>
+        <item>Atelier · Bauhaus</item>
+        <item>Atelier · Dot Matrix</item>
+        <item>Atelier · Horizon Chrono</item>
     </string-array>
     <string name="valkyos_panel_animation_category">Animación del panel</string>
     <string name="valkyos_qs_corner_spread_title">Expansión desde la esquina en el panel combinado</string>
@@ -129,4 +133,17 @@
     <string name="clipboard_auto_clear_15_minutes">Después de 15 minutos</string>
     <string name="clipboard_auto_clear_30_minutes">Después de 30 minutos</string>
     <string name="clipboard_auto_clear_1_hour">Después de 1 hora</string>
+    <string name="v124_fav">Favoritos</string>
+    <string name="v124_add">Añadir a favoritos</string>
+    <string name="v124_remove">Quitar de favoritos</string>
+    <string name="v124_empty">Toca el corazón de un reloj para añadirlo aquí.</string>
+    <string name="v124_position">Posición vertical · %1$d dp</string>
+    <string name="v124_reset">Restablecer posición</string>
+    <string name="v124_hour">Horas</string>
+    <string name="v124_minute">Minutos</string>
+    <string name="v124_date">Fecha</string>
+    <string name="v124_parts">Colores de Atelier</string>
+    <string name="v124_inherit">Usar color general</string>
+    <string name="v124_small">Con notificaciones</string>
+    <string name="v124_large">Grande</string>
 </resources>

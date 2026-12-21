@@ -395,7 +395,14 @@ public final class ValkyAtelierFragment extends Fragment {
             } else if (ClockUtils.COLOR_MODE_ACCENT.equals(mode)) {
                 color = c.getColor(android.R.color.system_accent1_100);
             }
-            tintClock(face, color);
+            if (id >= 68 && id <= 75) {
+                com.android.settings.display.clock.AtelierClock.applyParts(face,
+                        Settings.Secure.getString(c.getContentResolver(),
+                                com.android.settings.display.clock.AtelierClock.COLORS),
+                        ClockUtils.COLOR_MODE_DEFAULT.equals(mode) || mode == null ? 0 : color, false);
+            } else {
+                tintClock(face, color);
+            }
         }
         int size = Settings.Secure.getInt(c.getContentResolver(), ClockUtils.SETTING_CLOCK_SIZE,
                 ClockUtils.DEFAULT_CLOCK_SIZE);

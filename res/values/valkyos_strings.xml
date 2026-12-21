@@ -126,6 +126,10 @@
         <item>Atelier · Line Pill</item>
         <item>Atelier · Editorial</item>
         <item>Atelier · Glass Quad</item>
+        <item>Atelier · Swiss Analog</item>
+        <item>Atelier · Bauhaus</item>
+        <item>Atelier · Dot Matrix</item>
+        <item>Atelier · Horizon Chrono</item>
     </string-array>
     <string name="valkyos_panel_animation_category">Panel animation</string>
     <string name="valkyos_qs_corner_spread_title">Corner spread for combined panel</string>
@@ -139,4 +143,17 @@
     <string name="clipboard_auto_clear_15_minutes">After 15 minutes</string>
     <string name="clipboard_auto_clear_30_minutes">After 30 minutes</string>
     <string name="clipboard_auto_clear_1_hour">After 1 hour</string>
+    <string name="v124_fav">Favorites</string>
+    <string name="v124_add">Add to favorites</string>
+    <string name="v124_remove">Remove from favorites</string>
+    <string name="v124_empty">Tap the heart on a clock to add it here.</string>
+    <string name="v124_position">Vertical offset · %1$d dp</string>
+    <string name="v124_reset">Reset position</string>
+    <string name="v124_hour">Hours</string>
+    <string name="v124_minute">Minutes</string>
+    <string name="v124_date">Date</string>
+    <string name="v124_parts">Atelier colors</string>
+    <string name="v124_inherit">Use base color</string>
+    <string name="v124_small">With notifications</string>
+    <string name="v124_large">Large</string>
 </resources>
