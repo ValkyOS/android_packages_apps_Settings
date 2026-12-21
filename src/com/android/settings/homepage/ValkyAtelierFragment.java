@@ -7,12 +7,14 @@ package com.android.settings.homepage;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
-import android.app.AlertDialog;
-import android.app.Dialog;
 import android.app.settings.SettingsEnums;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.app.UiModeManager;
+import com.android.settings.display.clock.ClockUtils;
+import com.android.settings.display.TwilightLocationDialog;
+import lineageos.providers.LineageSettings;
 import android.content.res.TypedArray;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -37,7 +39,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.widget.NestedScrollView;
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 
@@ -53,6 +54,8 @@ import com.android.settings.security.LockscreenDashboardFragment;
 /** Personalization shortcuts. All state remains owned by the existing Settings controllers. */
 public final class ValkyAtelierFragment extends Fragment {
     private static final String WALLPAPER = "top_level_wallpaper";
+    private static final String SIDE_PANELS = "valky_atelier_side_panels";
+    private static final String SWAP_SIDES = "valky_atelier_swap_sides";
     private static final String MOTION = "atelier_motion";
     private TextView mClock;
     private TextView mTheme;
@@ -74,8 +77,10 @@ public final class ValkyAtelierFragment extends Fragment {
     private static final String POWER = "valky_atelier_charging";
     private static final String BOOT = "persist.sys.valky.atelier_boot";
     private static final String EFFECTS = "effects";
-    private static final int[] COLORS = {0, 0xFF7DADFF, 0xFF56D6B5, 0xFFC9A0FF, 0xFFFFB86A};
-    private static final int[] DARK_INK = {0, 0xFF184B95, 0xFF00634D, 0xFF702C92, 0xFF854000};
+    private static final int[] COLORS = {0, 0xFF7DADFF, 0xFF56D6B5, 0xFFC9A0FF, 0xFFFFB86A,
+            0xFFFF9CC4, 0xFF67DBF2, 0xFFBDDF71, 0xFFFF9982};
+    private static final int[] DARK_INK = {0, 0xFF184B95, 0xFF00634D, 0xFF702C92, 0xFF854000,
+            0xFF972553, 0xFF006274, 0xFF426000, 0xFF913426};
     private int mAccent;
     private int mSurface;
     private int mDisc;
@@ -88,9 +93,13 @@ public final class ValkyAtelierFragment extends Fragment {
     }
 
     private int icon(int array) {
+        return icon(array, mPack);
+    }
+
+    private int icon(int array, int pack) {
         TypedArray icons = getResources().obtainTypedArray(array);
         try {
-            return icons.getResourceId(mPack, R.drawable.atelier_screen);
+            return icons.getResourceId(pack, R.drawable.atelier_screen);
         } finally {
             icons.recycle();
         }
@@ -109,7 +118,8 @@ public final class ValkyAtelierFragment extends Fragment {
         if (BOOT.equals(key)) return labels(R.string.va_original, R.string.va_pulse,
                 R.string.va_glide);
         return labels(R.string.va_system, R.string.va_glacier, R.string.va_mint,
-                R.string.va_orchid, R.string.va_amber);
+                R.string.va_orchid, R.string.va_amber, R.string.va_rose,
+                R.string.va_lagoon, R.string.va_lime, R.string.va_coral);
     }
 
     private String[] labels(int... ids) {
@@ -120,177 +130,815 @@ public final class ValkyAtelierFragment extends Fragment {
 
     private int selection(String key) {
         int value = read(key);
-        if (FP.equals(key) || POWER.equals(key) || ACCENT.equals(key)) {
+        if (isTint(key)) {
             for (int i = 1; i < COLORS.length; i++) if (value == COLORS[i]) return i;
             return 0;
         }
         return value >= 0 && value < options(key).length ? value : 0;
     }
 
-    private void choose(String key, int title) {
-        if (getChildFragmentManager().isStateSaved()
-                || getChildFragmentManager().findFragmentByTag("choice") != null) return;
-        ChoiceDialog dialog = new ChoiceDialog();
-        Bundle args = new Bundle();
-        args.putString("key", key);
-        args.putInt("title", title);
-        dialog.setArguments(args);
-        dialog.showNow(getChildFragmentManager(), "choice");
+    // Use the same Settings toolbar, back stack and insets as the Atelier dashboard.
+    private static final String PAGE = "atelier_page";
+    private String mPage;
+    private boolean mResumedOnce;
+    private int mDraft = -1;
+
+    @Override
+    public void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("atelier_draft", mDraft);
     }
 
-    private void save(String key, int index) {
-        boolean saved;
-        int value = FP.equals(key) || POWER.equals(key) || ACCENT.equals(key) ? COLORS[index] : index;
+    private void choose(String key, int title) {
+        Bundle args = new Bundle();
+        args.putString(PAGE, key);
+        new SubSettingLauncher(requireContext())
+                .setDestination(ValkyAtelierFragment.class.getName())
+                .setSourceMetricsCategory(SettingsEnums.SETTINGS_HOMEPAGE)
+                .setArguments(args).setTitleRes(title).launch();
+    }
+
+    private void redraw() {
+        if (!(getView() instanceof NestedScrollView scroll)) return;
+        int offset = scroll.getScrollY();
+        scroll.removeAllViews();
+        populate(scroll);
+        scroll.post(() -> {
+            if (getView() == scroll) scroll.scrollTo(0, offset);
+        });
+    }
+
+    private boolean save(String key, int index) {
+        int value = isTint(key) ? COLORS[index] : index;
         try {
             if (BOOT.equals(key)) {
-                if (UserHandle.myUserId() != 0) return;
+                if (UserHandle.myUserId() != 0) return false;
                 SystemProperties.set(BOOT, Integer.toString(index));
-                saved = read(BOOT) == index;
-            } else {
-                saved = Settings.Secure.putInt(requireContext().getContentResolver(), key, value);
+            } else if (!Settings.Secure.putInt(requireContext().getContentResolver(), key, value)) {
+                return unavailable();
             }
+            if (read(key) == value) return true;
         } catch (RuntimeException e) {
-            saved = false;
+            return unavailable();
         }
-        if (!saved) {
-            Toast.makeText(requireContext(), R.string.atelier_unavailable, Toast.LENGTH_SHORT).show();
-        } else if (getView() instanceof NestedScrollView scroll) {
-            int offset = scroll.getScrollY();
-            scroll.removeAllViews();
-            populate(scroll);
-            refresh();
-            scroll.post(() -> scroll.scrollTo(0, offset));
+        return unavailable();
+    }
+
+    private boolean unavailable() {
+        Toast.makeText(requireContext(), R.string.atelier_unavailable, Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    private static boolean isTint(String key) {
+        return ACCENT.equals(key) || POWER.equals(key) || FP.equals(key);
+    }
+
+    public static int galleryAccent(Context context) {
+        int id = Settings.Secure.getInt(context.getContentResolver(), THEME, 0);
+        if (id <= 0 || id >= COLORS.length) return context.getColor(R.color.atelier_accent);
+        return context.getResources().getConfiguration().isNightModeActive()
+                ? COLORS[id] : DARK_INK[id];
+    }
+
+    public static boolean oledActive(Context context) {
+        return context.getResources().getConfiguration().isNightModeActive()
+                && Settings.Secure.getInt(context.getContentResolver(), OLED, 0) == 1;
+    }
+
+    private int ink() {
+        return requireContext().getColor(R.color.atelier_text);
+    }
+
+    private int accent(int i) {
+        if (i == 0) return requireContext().getColor(R.color.atelier_accent);
+        return getResources().getConfiguration().isNightModeActive() ? COLORS[i] : DARK_INK[i];
+    }
+
+    private void append(LinearLayout parent, View view) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        parent.addView(view, lp);
+    }
+
+    private void caption(LinearLayout root, int label) {
+        TextView note = text(getString(label), 14, requireContext().getColor(R.color.atelier_subtle),
+                false);
+        note.setPadding(dp(10), dp(6), dp(10), dp(8));
+        append(root, note);
+    }
+
+    private LinearLayout row(LinearLayout root) {
+        LinearLayout line = stack(true);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPaddingRelative(dp(16), dp(14), dp(16), dp(14));
+        line.setMinimumHeight(dp(68));
+        line.setBackground(shape(mSurface, 24));
+        append(root, line);
+        return line;
+    }
+
+    private void badge(LinearLayout line, int array, int pack, int color) {
+        ImageView image = new ImageView(requireContext());
+        image.setImageResource(icon(array, pack));
+        image.setImageTintList(ColorStateList.valueOf(color));
+        image.setBackground(shape(androidx.core.graphics.ColorUtils.blendARGB(
+                mSurface, color, .14f), 20));
+        image.setPadding(dp(7), dp(7), dp(7), dp(7));
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        lp.setMarginEnd(dp(10));
+        line.addView(image, lp);
+    }
+
+    private void link(LinearLayout root, int array, int title, String key) {
+        LinearLayout line = row(root);
+        decorate(line, () -> choose(key, title));
+        badge(line, array, mPack, mAccent);
+        LinearLayout copy = stack(false);
+        copy.addView(text(getString(title), 16, ink(), true));
+        copy.addView(text(options(key)[selection(key)], 14, mAccent, false));
+        line.addView(copy, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        if (isTint(key)) swatch(line, selection(key));
+        TextView arrow = text("›", 25, mAccent, false);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrow.setScaleX(getResources().getConfiguration().getLayoutDirection()
+                == View.LAYOUT_DIRECTION_RTL ? -1 : 1);
+        line.addView(arrow);
+    }
+
+    private void swatch(LinearLayout line, int index) {
+        View dot = new View(requireContext());
+        GradientDrawable fill = shape(index == 0 ? accent(0) : COLORS[index], 16);
+        fill.setStroke(dp(1), requireContext().getColor(R.color.atelier_edge));
+        dot.setBackground(fill);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        lp.setMarginEnd(dp(12));
+        line.addView(dot, lp);
+    }
+
+    private interface Toggle {
+        boolean write(boolean value);
+    }
+
+    private void toggle(LinearLayout root, int title, boolean initial, Toggle action) {
+        LinearLayout line = row(root);
+        android.widget.Switch control = new android.widget.Switch(requireContext());
+        control.setText(title);
+        control.setTextColor(ink());
+        control.setTextSize(16);
+        control.setSwitchPadding(dp(12));
+        control.setMinHeight(dp(48));
+        control.setChecked(initial);
+        control.setOnClickListener(v -> {
+            if (!action.write(control.isChecked())) control.toggle();
+        });
+        line.addView(control, MATCH_PARENT, WRAP_CONTENT);
+        line.setOnClickListener(v -> control.performClick());
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    private static final String LOCK_PAGE = "atelier_lock_page";
+    private static final String PAPER_PAGE = "atelier_paper_page";
+    private static final String NIGHT_PAGE = "atelier_night_page";
+    private static final String STATUS_PAGE = "atelier_status_page";
+    private static final String OLED = "valky_atelier_oled";
+
+    private void shortcut(LinearLayout root, int image, int name, Runnable action) {
+        LinearLayout line = row(root);
+        decorate(line, action);
+        badge(line, image, mPack, mAccent);
+        line.addView(text(getString(name), 16, ink(), true),
+                new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        TextView arrow = text("›", 24, mAccent, true);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        line.addView(arrow);
+    }
+
+    private void openActivity(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            unavailable();
         }
     }
 
-    public static final class ChoiceDialog extends DialogFragment {
-        @Override public Dialog onCreateDialog(Bundle state) {
-            ValkyAtelierFragment host = (ValkyAtelierFragment) requireParentFragment();
-            String key = requireArguments().getString("key");
-            AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
-                    .setTitle(requireArguments().getInt("title"))
-                    .setNegativeButton(android.R.string.cancel, null);
-            if (EFFECTS.equals(key)) {
-                String[] keys = { FP_STYLE, FP, WIRE_STYLE, POWER, BOOT };
-                int[] titles = { R.string.va_fp_style, R.string.va_fingerprint,
-                        R.string.va_wire_style, R.string.va_charging, R.string.va_boot };
-                String[] items = new String[UserHandle.myUserId() == 0 ? 5 : 4];
-                for (int i = 0; i < items.length; i++) {
-                    items[i] = getString(titles[i]) + " · " + host.options(keys[i])[host.selection(keys[i])];
+    // Load only a sampled copy of the current user's wallpaper. Never persist the preview.
+    private void loadPaper(ImageView target, int which) {
+        Context app = requireContext().getApplicationContext();
+        target.setBackgroundColor(0xff192234);
+        java.lang.ref.WeakReference<ImageView> ref = new java.lang.ref.WeakReference<>(target);
+        android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+            try {
+                android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(app);
+                android.graphics.drawable.Drawable preview = paper(app, wm, which);
+                if (preview == null && which == android.app.WallpaperManager.FLAG_LOCK) {
+                    preview = paper(app, wm, android.app.WallpaperManager.FLAG_SYSTEM);
                 }
-                return builder.setItems(items, (dialog, which) -> {
-                    dismiss();
-                    if (host.getView() != null) host.requireView().post(() -> {
-                        if (host.isResumed()) host.choose(keys[which], titles[which]);
-                    });
-                }).create();
+                final android.graphics.drawable.Drawable result = preview;
+                app.getMainExecutor().execute(() -> {
+                    ImageView view = ref.get();
+                    if (view != null && result != null) view.setImageDrawable(result);
+                });
+            } catch (java.io.IOException | RuntimeException ignored) {
+                // An unavailable wallpaper keeps the neutral background.
             }
-            if (BAR.equals(key)) {
-                LinearLayout list = host.stack(false);
-                String[] keys = {BAR, MUSIC, TIMER, WATCH, RECORD, EXPAND};
-                int[] titles = {R.string.va_capsule, R.string.va_music, R.string.va_timer,
-                        R.string.va_watch, R.string.va_record, R.string.va_expand};
-                for (int i = 0; i < keys.length; i++) {
-                    String setting = keys[i];
-                    int enabled = EXPAND.equals(setting) ? 0 : 1;
-                    android.widget.CheckBox box = new android.widget.CheckBox(requireContext());
-                    box.setText(titles[i]);
-                    box.setMinHeight(host.dp(48));
-                    box.setChecked(host.read(setting) == enabled);
-                    box.setOnClickListener(v -> {
-                        host.save(setting, box.isChecked() ? enabled : 1 - enabled);
-                        box.setChecked(host.read(setting) == enabled);
-                    });
-                    list.addView(box);
-                }
-                for (String setting : new String[]{PRIORITY, ACCENT}) {
-                    int title = PRIORITY.equals(setting) ? R.string.va_priority : R.string.va_color;
-                    String value = host.options(setting)[host.selection(setting)];
-                    android.widget.Button button = new android.widget.Button(requireContext());
-                    button.setAllCaps(false);
-                    button.setText(getString(title) + " · " + value);
-                    button.setOnClickListener(v -> {
-                        dismiss();
-                        host.requireView().post(() -> {
-                            if (host.isResumed()) host.choose(setting, title);
-                        });
-                    });
-                    list.addView(button);
-                }
-                list.addView(host.text(getString(R.string.va_info), 14,
-                        requireContext().getColor(R.color.atelier_subtle), false));
-                return builder.setView(scroll(host, list))
-                        .setNegativeButton(android.R.string.ok, null).create();
-            }
-            if (FP_STYLE.equals(key) || WIRE_STYLE.equals(key) || BOOT.equals(key)) {
-                boolean fp = FP_STYLE.equals(key);
-                boolean boot = BOOT.equals(key);
-                LinearLayout list = host.stack(false);
-                int color = host.read(fp ? FP : POWER);
-                Preview sample = new Preview(requireContext(), fp, boot,
-                        color == 0 ? 0xff98c5ff : color);
-                list.addView(sample, MATCH_PARENT, host.dp(148));
-                list.addView(host.text(getString(R.string.va_preview), 14,
-                        requireContext().getColor(R.color.atelier_subtle), false));
-                android.widget.RadioGroup group = new android.widget.RadioGroup(requireContext());
-                String[] labels = host.options(key);
-                for (int i = 0; i < labels.length; i++) {
-                    android.widget.RadioButton item = new android.widget.RadioButton(requireContext());
-                    item.setId(View.generateViewId());
-                    item.setText(labels[i]);
-                    item.setMinHeight(host.dp(48));
-                    group.addView(item);
-                }
-                list.addView(group);
-                group.setOnCheckedChangeListener((g, id) -> sample.play(g.indexOfChild(g.findViewById(id))));
-                group.check(group.getChildAt(host.selection(key)).getId());
-                if (boot) list.addView(host.text(getString(R.string.va_note), 14,
-                        requireContext().getColor(R.color.atelier_subtle), false));
-                return builder.setView(scroll(host, list)).setPositiveButton(R.string.va_apply,
-                        (d, w) -> host.save(key, sample.style)).create();
-            }
-            if (ACCENT.equals(key) || POWER.equals(key) || FP.equals(key)) {
-                LinearLayout list = host.stack(false);
-                String[] names = host.options(key);
-                android.widget.RadioGroup group = new android.widget.RadioGroup(requireContext());
-                for (int i = 0; i < COLORS.length; i++) {
-                    android.widget.RadioButton button = new android.widget.RadioButton(requireContext());
-                    button.setId(View.generateViewId());
-                    button.setText(names[i]);
-                    button.setMinHeight(host.dp(48));
-                    if (i != 0) {
-                        GradientDrawable swatch = new GradientDrawable();
-                        swatch.setShape(GradientDrawable.OVAL);
-                        swatch.setSize(host.dp(22), host.dp(22));
-                        swatch.setColor(COLORS[i]);
-                        button.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, swatch, null);
-                    }
-                    group.addView(button);
-                }
-                list.addView(group);
-                group.check(group.getChildAt(host.selection(key)).getId());
-                return builder.setView(scroll(host, list)).setPositiveButton(R.string.va_apply,
-                        (d, w) -> host.save(key, group.indexOfChild(
-                                group.findViewById(group.getCheckedRadioButtonId())))).create();
-            }
-            if (PACK.equals(key) || THEME.equals(key)) {
-                TextView note = host.text(getString(R.string.va_local),
-                        14, requireContext().getColor(R.color.atelier_subtle), false);
-                note.setPadding(host.dp(24), host.dp(8), host.dp(24), host.dp(8));
-                builder.setView(note);
-            }
-            return builder.setSingleChoiceItems(host.options(key), host.selection(key),
-                    (dialog, which) -> {
-                        dismiss();
-                        host.save(key, which);
-                    }).create();
-        }
+        });
+    }
 
-        private View scroll(ValkyAtelierFragment host, LinearLayout list) {
-            android.widget.ScrollView view = new android.widget.ScrollView(requireContext());
-            list.setPadding(host.dp(22), host.dp(8), host.dp(22), host.dp(12));
-            view.addView(list);
-            return view;
+    private static android.graphics.drawable.Drawable paper(Context context,
+            android.app.WallpaperManager wm, int which) throws java.io.IOException {
+        android.app.WallpaperInfo live = wm.getWallpaperInfo(which);
+        if (live != null) {
+            android.graphics.drawable.Drawable thumb = live.loadThumbnail(context.getPackageManager());
+            return thumb != null ? thumb : new android.graphics.drawable.ColorDrawable(0xff192234);
+        }
+        try (android.os.ParcelFileDescriptor file = wm.getWallpaperFile(which)) {
+            if (file == null) return null;
+            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFileDescriptor(file.getFileDescriptor(), null, options);
+            options.inSampleSize = 1;
+            while (Math.max(options.outHeight, options.outWidth) / options.inSampleSize > 1200) {
+                options.inSampleSize *= 2;
+            }
+            options.inJustDecodeBounds = false;
+            android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFileDescriptor(
+                    file.getFileDescriptor(), null, options);
+            return bitmap == null ? null :
+                    new android.graphics.drawable.BitmapDrawable(context.getResources(), bitmap);
+        }
+    }
+
+    private void tintClock(View child, int tint) {
+        if (child instanceof TextView text) text.setTextColor(tint);
+        if (child instanceof ViewGroup children) {
+            for (int i = 0; i < children.getChildCount(); i++) tintClock(children.getChildAt(i), tint);
+        }
+    }
+
+    private void clockOnPaper(FrameLayout preview) {
+        Context c = requireContext();
+        ClockUtils utils = ClockUtils.INSTANCE;
+        int id = read(ClockUtils.SETTING_CLOCK_STYLE);
+        int[] layouts = utils.getCLOCK_LAYOUTS();
+        if (id < 0 || id >= layouts.length) id = 0;
+        FrameLayout face = new FrameLayout(c);
+        LayoutInflater.from(c).inflate(layouts[id], face, true);
+        face.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        if (id != 0 && !utils.getNO_COLOR_CLOCKS().contains(id)) {
+            String mode = Settings.Secure.getString(c.getContentResolver(),
+                    ClockUtils.SETTING_CLOCK_COLOR_MODE);
+            int color = Color.WHITE;
+            if (ClockUtils.COLOR_MODE_CUSTOM.equals(mode)) {
+                color = Settings.Secure.getInt(c.getContentResolver(),
+                        ClockUtils.SETTING_CLOCK_CUSTOM_COLOR, Color.WHITE);
+            } else if (ClockUtils.COLOR_MODE_ACCENT.equals(mode)) {
+                color = c.getColor(android.R.color.system_accent1_100);
+            }
+            tintClock(face, color);
+        }
+        int size = Settings.Secure.getInt(c.getContentResolver(), ClockUtils.SETTING_CLOCK_SIZE,
+                ClockUtils.DEFAULT_CLOCK_SIZE);
+        float scale = id == 0 ? .70f : .52f * Math.max(50, Math.min(150, size)) / 100f;
+        face.setScaleX(scale);
+        face.setScaleY(scale);
+        preview.addView(face, new FrameLayout.LayoutParams(dp(380), WRAP_CONTENT, Gravity.CENTER));
+    }
+
+    private void wallpaperPage(LinearLayout root, boolean lock) {
+        Context c = requireContext();
+        FrameLayout panel = new FrameLayout(c);
+        panel.setBackground(shape(mSurface, 30));
+        panel.setClipToOutline(true);
+        ImageView art = new ImageView(c);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        panel.addView(art, MATCH_PARENT, MATCH_PARENT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH_PARENT, dp(lock ? 320 : 270));
+        lp.bottomMargin = dp(14);
+        root.addView(panel, lp);
+        if (lock) {
+            loadPaper(art, android.app.WallpaperManager.FLAG_LOCK);
+            art.setForeground(new android.graphics.drawable.ColorDrawable(0x44000000));
+            clockOnPaper(panel);
+            shortcut(root, R.array.va_refresh, R.string.atelier_clock,
+                    () -> launch(c, ClockPickerFragment.class, R.string.atelier_clock));
+            shortcut(root, R.array.va_gestures, R.string.va_fp_style,
+                    () -> choose(FP_STYLE, R.string.va_fp_style));
+            shortcut(root, R.array.va_lock, R.string.va_more,
+                    () -> launch(c, LockscreenDashboardFragment.class, R.string.atelier_lock));
+        } else {
+            radioList(root, labels(R.string.va_home, R.string.atelier_lock), 0, index -> {
+                ImageView next = new ImageView(c);
+                next.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                panel.removeAllViews();
+                panel.addView(next, MATCH_PARENT, MATCH_PARENT);
+                loadPaper(next, index == 0 ? android.app.WallpaperManager.FLAG_SYSTEM
+                        : android.app.WallpaperManager.FLAG_LOCK);
+            });
+            loadPaper(art, android.app.WallpaperManager.FLAG_SYSTEM);
+        }
+        TopLevelWallpaperPreferenceController picker =
+                new TopLevelWallpaperPreferenceController(c, WALLPAPER);
+        if (canPick(picker)) {
+            shortcut(root, R.array.va_wallpaper, R.string.atelier_wallpaper, () -> {
+                if (lock) {
+                    choose(PAPER_PAGE, R.string.atelier_wallpaper);
+                    return;
+                }
+                try {
+                    if (!canPick(picker)) { unavailable(); return; }
+                    Preference preference = new Preference(c);
+                    preference.setKey(WALLPAPER);
+                    picker.handlePreferenceTreeClick(preference);
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    unavailable();
+                }
+            });
+        }
+    }
+
+    private void radioList(LinearLayout root, String[] names, int selected,
+            java.util.function.IntConsumer select) {
+        android.widget.RadioGroup list = new android.widget.RadioGroup(requireContext());
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackground(shape(mSurface, 24));
+        list.setPadding(dp(14), dp(6), dp(14), dp(6));
+        for (int i = 0; i < names.length; i++) {
+            android.widget.RadioButton button = new android.widget.RadioButton(requireContext());
+            button.setId(View.generateViewId());
+            button.setText(names[i]);
+            button.setTextSize(16);
+            button.setTextColor(ink());
+            button.setButtonTintList(ColorStateList.valueOf(mAccent));
+            button.setMinHeight(dp(50));
+            list.addView(button, MATCH_PARENT, WRAP_CONTENT);
+            if (i == selected) list.check(button.getId());
+        }
+        list.setOnCheckedChangeListener((group, id) -> {
+            int index = group.indexOfChild(group.findViewById(id));
+            if (index >= 0) select.accept(index);
+        });
+        append(root, list);
+    }
+
+    private void nightPage(LinearLayout root) {
+        Context c = requireContext();
+        UiModeManager ui = c.getSystemService(UiModeManager.class);
+        int[] modes = {UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES,
+                UiModeManager.MODE_NIGHT_AUTO};
+        String[] labels = labels(R.string.va_light, R.string.atelier_dark, R.string.va_auto);
+        boolean saver = c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+        for (int i = 0; i < modes.length; i++) {
+            int mode = modes[i];
+            boolean selected = ui.getNightMode() == mode;
+            LinearLayout line = row(root);
+            decorate(line, () -> {
+                if (saver) { unavailable(); return; }
+                if (mode == UiModeManager.MODE_NIGHT_AUTO) {
+                    android.location.LocationManager location =
+                            c.getSystemService(android.location.LocationManager.class);
+                    if (!location.isLocationEnabled()) {
+                        TwilightLocationDialog.showLocationOff(c);
+                        return;
+                    }
+                    if (location.getLastLocation() == null) TwilightLocationDialog.showLocationPending(c);
+                }
+                ui.setNightMode(mode);
+                redraw();
+            });
+            if (saver) line.setAlpha(.55f);
+            line.setSelected(selected);
+            View chip = new View(c);
+            GradientDrawable chipBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{i == 1 ? 0xff141522 : 0xfff5f5ff, i == 0 ? 0xfff5f5ff : 0xff141522});
+            chipBg.setCornerRadius(dp(24));
+            chipBg.setStroke(dp(1), mAccent);
+            chip.setBackground(chipBg);
+            line.addView(chip, dp(44), dp(44));
+            TextView title = text(labels[i], 16, ink(), true);
+            title.setPaddingRelative(dp(16), 0, 0, 0);
+            line.addView(title, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+            if (selected) line.addView(text("✓", 20, mAccent, true));
+        }
+        shortcut(root, R.array.va_dark, R.string.va_schedule,
+                () -> launch(c, DarkModeSettingsFragment.class, R.string.atelier_dark));
+    }
+
+    private void statusPage(LinearLayout root) {
+        Context c = requireContext();
+        android.content.ContentResolver cr = c.getContentResolver();
+        String hidden = Settings.Secure.getString(cr, "icon_blacklist");
+        if (!android.text.TextUtils.delimitedStringContains(hidden, ',', "clock")) {
+            caption(root, R.string.va_position);
+            boolean rtl = getResources().getConfiguration().getLayoutDirection()
+                    == View.LAYOUT_DIRECTION_RTL;
+            lineageOptions(root, LineageSettings.System.STATUS_BAR_CLOCK,
+                    labels(R.string.va_left, R.string.va_right), rtl ? new int[]{0, 2} : new int[]{2, 0});
+            toggle(root, R.string.va_seconds, read("clock_seconds") != 0,
+                    on -> save("clock_seconds", on ? 1 : 0));
+            String auto = LineageSettings.System.STATUS_BAR_CLOCK_AUTO_HIDE;
+            toggle(root, R.string.va_hide_clock, LineageSettings.System.getInt(cr, auto, 0) != 0,
+                    on -> writeLineage(auto, on ? 1 : 0));
+        }
+        Intent battery = c.registerReceiver(null, new android.content.IntentFilter(
+                Intent.ACTION_BATTERY_CHANGED));
+        if (!android.text.TextUtils.delimitedStringContains(hidden, ',', "battery")
+                && (battery == null || battery.getBooleanExtra(android.os.BatteryManager.EXTRA_PRESENT, true))) {
+            String style = LineageSettings.System.STATUS_BAR_BATTERY_STYLE;
+            caption(root, R.string.va_battery_shape);
+            lineageOptions(root, style, labels(R.string.va_horizontal, R.string.va_circle,
+                    R.string.va_dotted, R.string.va_text), new int[]{0, 1, 3, 2});
+            if (LineageSettings.System.getInt(cr, style, 0) != 2) {
+                caption(root, R.string.va_percentage);
+                lineageOptions(root, LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
+                        labels(R.string.va_hidden, R.string.va_inside, R.string.va_beside),
+                        new int[]{0, 1, 2});
+            }
+        }
+        Intent icons = new Intent("com.android.settings.action.STATUS_BAR_TUNER").setPackage("com.android.systemui");
+        if (icons.resolveActivity(c.getPackageManager()) != null) {
+            shortcut(root, R.array.va_apps, R.string.va_system_icons, () -> openActivity(icons));
+        }
+        shortcut(root, R.array.va_data, R.string.va_more, () -> openActivity(
+                new Intent("org.lineageos.lineageparts.STATUS_BAR_SETTINGS")
+                        .setPackage("org.lineageos.lineageparts")));
+    }
+
+    private boolean writeLineage(String key, int value) {
+        try {
+            android.content.ContentResolver cr = requireContext().getContentResolver();
+            if (LineageSettings.System.putInt(cr, key, value)
+                    && LineageSettings.System.getInt(cr, key, -1) == value) return true;
+        } catch (RuntimeException e) {
+            return unavailable();
+        }
+        return unavailable();
+    }
+
+    private void lineageOptions(LinearLayout root, String key, String[] names, int[] values) {
+        int value = LineageSettings.System.getInt(requireContext().getContentResolver(), key, 0);
+        int current = -1;
+        for (int i = 0; i < values.length; i++) if (values[i] == value) current = i;
+        radioList(root, names, current, i -> {
+            writeLineage(key, values[i]);
+            redraw();
+        });
+    }
+
+    // Local demonstration. Never requests media sessions or notification access.
+    private void barSample(LinearLayout root) {
+        LinearLayout stage = stack(false);
+        stage.setGravity(Gravity.CENTER);
+        stage.setBackground(shape(mSurface, 28));
+        stage.setPadding(dp(12), dp(24), dp(12), dp(12));
+        int color = read(ACCENT);
+        TextView pill = text("", 17, color == 0 ? 0xff85ffcc : color, true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(dp(24), dp(12), dp(24), dp(12));
+        pill.setBackground(shape(0xff070b11, 30));
+        pill.setMinimumWidth(dp(172));
+        TextView sampleLabel = text(getString(R.string.va_sample), 13, mAccent, true);
+        sampleLabel.setPadding(0, 0, 0, dp(12));
+        stage.addView(sampleLabel);
+        stage.addView(pill);
+        TextView name = text("", 14, ink(), true);
+        name.setPadding(0, dp(12), 0, dp(4));
+        stage.addView(name);
+        int[] titles = {R.string.va_music_only, R.string.va_capsule, R.string.va_timer,
+                R.string.va_watch, R.string.va_record};
+        class Demo implements Runnable {
+            int mode;
+            int tick;
+            @Override public void run() {
+                pill.removeCallbacks(this);
+                int seconds = tick % 60;
+                String time = String.format(java.util.Locale.ROOT, "%02d:%02d",
+                        mode == 2 ? 0 : 1, mode == 2 ? 59 - seconds : seconds);
+                pill.setTextColor(mode == 4 ? 0xffff686b : color == 0 ? 0xff85ffcc : color);
+                pill.setText(switch (mode) {
+                    case 0 -> "♫   ValkyOS    " + (tick % 2 == 0 ? "▂▅▃▇" : "▆▂▇▃");
+                    case 1 -> "⚡    " + (65 + tick % 36) + "%";
+                    case 2 -> "◷    " + time;
+                    case 3 -> "◴    " + time;
+                    default -> "●    " + time;
+                });
+                name.setText("‹    " + getString(titles[mode]) + "    ›");
+                tick++;
+                if (pill.isAttachedToWindow() && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                    pill.postDelayed(this, mode == 0 ? 450 : 1000);
+                }
+            }
+            void next() {
+                mode = (mode + 1) % titles.length;
+                tick = 0;
+                run();
+            }
+        }
+        Demo player = new Demo();
+        stage.setOnClickListener(v -> player.next());
+        stage.setContentDescription(getString(R.string.va_next_sample));
+        stage.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            public void onViewAttachedToWindow(View view) { player.run(); }
+            public void onViewDetachedFromWindow(View view) { pill.removeCallbacks(player); }
+        });
+        append(root, stage);
+    }
+
+    private void barPage(LinearLayout root) {
+        barSample(root);
+        String[] keys = {BAR, MUSIC, TIMER, WATCH, RECORD, EXPAND};
+        int[] names = {R.string.va_capsule, R.string.va_music, R.string.va_timer,
+                R.string.va_watch, R.string.va_record, R.string.va_expand};
+        link(root, R.array.va_battery, R.string.va_color, ACCENT);
+        link(root, R.array.va_data, R.string.va_priority, PRIORITY);
+        for (int i = 0; i < keys.length; i++) {
+            String key = keys[i];
+            int enabled = EXPAND.equals(key) ? 0 : 1;
+            toggle(root, names[i], read(key) == enabled,
+                    checked -> save(key, checked ? enabled : 1 - enabled));
+        }
+        caption(root, R.string.va_info);
+    }
+
+    // Small simulation of the SystemUI corner transform. Never opens the real shade.
+    private void panelSample(LinearLayout root) {
+        LinearLayout panel = stack(false);
+        panel.setBackground(shape(mSurface, 28));
+        panel.setPadding(dp(18), dp(16), dp(18), dp(16));
+        int[] icons = {R.array.va_system, R.array.va_dark, R.array.va_data, R.array.va_sun};
+        for (int i = 0; i < 2; i++) {
+            LinearLayout strip = stack(true);
+            for (int j = 0; j < 2; j++) {
+                LinearLayout chip = stack(true);
+                chip.setGravity(Gravity.CENTER_VERTICAL);
+                chip.setPaddingRelative(dp(8), 0, dp(12), 0);
+                chip.setBackground(shape(i == j ? mDisc : mSurface, 26));
+                badge(chip, icons[i * 2 + j], mPack, mAccent);
+                View track = new View(requireContext());
+                track.setBackground(shape(i == j ? mAccent
+                        : requireContext().getColor(R.color.atelier_edge), 4));
+                chip.addView(track, new LinearLayout.LayoutParams(0, dp(6), 1));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(54), 1);
+                if (j == 1) lp.setMarginStart(dp(8));
+                strip.addView(chip, lp);
+            }
+            append(panel, strip);
+        }
+        panel.setContentDescription(getString(R.string.va_preview));
+        panel.setOnClickListener(v -> {
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+            boolean left = !v.isActivated();
+            v.setActivated(left);
+            for (int i = 0; i < 2; i++) {
+                View strip = panel.getChildAt(i);
+                strip.animate().cancel();
+                strip.setPivotX(left ? 0 : strip.getWidth());
+                strip.setPivotY(0);
+                strip.setScaleX(.82f);
+                strip.setScaleY(.82f);
+                strip.setTranslationX(strip.getWidth() * (left ? -.12f : .12f));
+                strip.animate().scaleX(1f).scaleY(1f).translationX(0)
+                        .setStartDelay(i * 55L).setDuration(420).start();
+            }
+        });
+        append(root, panel);
+    }
+
+    private void controlsPage(LinearLayout root) {
+        boolean separate = read(SIDE_PANELS) == 1;
+        boolean swapped = read(SWAP_SIDES) == 1;
+        panelSample(root);
+        if (separate) {
+            LinearLayout halves = stack(true);
+            halves.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            for (int i = 0; i < 2; i++) {
+                boolean qs = (i == 0) == swapped;
+                TextView name = text(getString(qs ? R.string.atelier_controls
+                        : R.string.notifications_title), 14, mAccent, true);
+                name.setBackground(shape(mDisc, 18));
+                name.setGravity(Gravity.CENTER);
+                name.setPadding(dp(6), dp(10), dp(6), dp(10));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1);
+                if (i == 1) lp.leftMargin = dp(8);
+                halves.addView(name, lp);
+            }
+            append(root, halves);
+        }
+        android.widget.RadioGroup modes = new android.widget.RadioGroup(requireContext());
+        modes.setOrientation(LinearLayout.VERTICAL);
+        modes.setBackground(shape(mSurface, 24));
+        modes.setPadding(dp(16), dp(6), dp(16), dp(6));
+        int[] names = {R.string.atelier_combined, R.string.atelier_separate};
+        for (int i = 0; i < names.length; i++) {
+            android.widget.RadioButton mode = new android.widget.RadioButton(requireContext());
+            mode.setId(View.generateViewId());
+            mode.setText(names[i]);
+            mode.setTextSize(16);
+            mode.setTextColor(ink());
+            mode.setMinHeight(dp(56));
+            mode.setButtonTintList(ColorStateList.valueOf(mAccent));
+            modes.addView(mode, MATCH_PARENT, WRAP_CONTENT);
+        }
+        modes.check(modes.getChildAt(separate ? 1 : 0).getId());
+        modes.setOnCheckedChangeListener((group, id) -> {
+            int index = group.indexOfChild(group.findViewById(id));
+            if (index == 0 || index == 1) {
+                save(SIDE_PANELS, index);
+                redraw();
+            }
+        });
+        append(root, modes);
+        if (separate) {
+            toggle(root, R.string.atelier_swap_sides, swapped, checked -> {
+                if (!save(SWAP_SIDES, checked ? 1 : 0)) return false;
+                redraw();
+                return true;
+            });
+        }
+        ValkyOsCornerSpreadPreferenceController controller =
+                new ValkyOsCornerSpreadPreferenceController(requireContext(),
+                        "valkyos_qs_corner_spread");
+        toggle(root, R.string.atelier_spread, controller.isChecked(), checked -> {
+            try {
+                if (controller.setChecked(checked) && controller.isChecked() == checked) {
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                return unavailable();
+            }
+            return unavailable();
+        });
+    }
+
+    private void effectsPage(LinearLayout root) {
+        link(root, R.array.va_gestures, R.string.va_fp_style, FP_STYLE);
+        link(root, R.array.va_sun, R.string.va_fingerprint, FP);
+        link(root, R.array.va_battery, R.string.va_wire_style, WIRE_STYLE);
+        link(root, R.array.va_sun, R.string.va_charging, POWER);
+        if (UserHandle.myUserId() == 0) {
+            link(root, R.array.va_system, R.string.va_boot, BOOT);
+            caption(root, R.string.va_note);
+        }
+    }
+
+    // The page name comes from fragment arguments. Only these fixed keys may be written.
+    private boolean renderPage(LinearLayout root) {
+        if (mPage == null) return false;
+        switch (mPage) {
+            case BAR -> barPage(root);
+            case LOCK_PAGE -> wallpaperPage(root, true);
+            case PAPER_PAGE -> wallpaperPage(root, false);
+            case NIGHT_PAGE -> nightPage(root);
+            case STATUS_PAGE -> statusPage(root);
+            case MOTION -> controlsPage(root);
+            case EFFECTS -> effectsPage(root);
+            case THEME, PACK, FP_STYLE, WIRE_STYLE, PRIORITY, ACCENT, FP, POWER ->
+                    choices(root, mPage);
+            case BOOT -> {
+                if (UserHandle.myUserId() != 0) return false;
+                choices(root, BOOT);
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    private void choices(LinearLayout root, String key) {
+        boolean pack = PACK.equals(key);
+        boolean theme = THEME.equals(key);
+        boolean boot = BOOT.equals(key);
+        boolean effect = boot || FP_STYLE.equals(key) || WIRE_STYLE.equals(key);
+        boolean tint = isTint(key);
+        String[] names = options(key);
+        int current = selection(key);
+        Preview sample;
+        boolean disabled = (FP.equals(key) && selection(FP_STYLE) == 4)
+                || (POWER.equals(key) && selection(WIRE_STYLE) == 4);
+        if (effect || (tint && !ACCENT.equals(key) && !disabled)) {
+            boolean fp = FP_STYLE.equals(key) || FP.equals(key);
+            int color = read(fp ? FP : POWER);
+            sample = new Preview(requireContext(), fp, boot, color == 0 ? 0xff98c5ff : color);
+            sample.setMinimumHeight(dp(getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE ? 124 : 202));
+            sample.play(effect ? current : selection(fp ? FP_STYLE : WIRE_STYLE));
+            append(root, sample);
+            TextView play = text(getString(R.string.va_replay), 15, mAccent, true);
+            play.setGravity(Gravity.CENTER);
+            play.setMinimumHeight(dp(48));
+            play.setBackground(shape(mDisc, 24));
+            play.setOnClickListener(v -> sample.performClick());
+            append(root, play);
+        } else {
+            sample = null;
+        }
+        if (theme) {
+            toggle(root, R.string.va_oled, read(OLED) == 1, checked -> {
+                if (!save(OLED, checked ? 1 : 0)) return false;
+                redraw();
+                return true;
+            });
+        }
+        if (pack) caption(root, R.string.va_local);
+        TextView pill = null;
+        if (ACCENT.equals(key)) {
+            FrameLayout stage = new FrameLayout(requireContext());
+            stage.setBackground(shape(mSurface, 28));
+            stage.setMinimumHeight(dp(106));
+            pill = text("●    03:15", 18, Color.WHITE, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setPadding(dp(24), dp(10), dp(24), dp(10));
+            pill.setBackground(shape(0xff0c1018, 28));
+            stage.addView(pill, new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT,
+                    Gravity.CENTER));
+            append(root, stage);
+        }
+        final TextView capsule = pill;
+        LinearLayout group = stack(false);
+        append(root, group);
+        LinearLayout[] cards = new LinearLayout[names.length];
+        android.widget.RadioButton[] radios = new android.widget.RadioButton[names.length];
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 370
+                || getResources().getConfiguration().fontScale > 1.15f;
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout line = row(group);
+            cards[i] = line;
+            if (pack) {
+                badge(line, R.array.va_dark, i, mAccent);
+                if (!narrow) badge(line, R.array.va_refresh, i, mAccent);
+            } else if (theme) {
+                badge(line, R.array.va_sun, mPack, accent(i));
+            } else if (tint) {
+                swatch(line, i);
+            }
+            android.widget.RadioButton radio = new android.widget.RadioButton(requireContext());
+            radios[i] = radio;
+            radio.setText(names[i]);
+            radio.setTextSize(16);
+            radio.setTextColor(ink());
+            radio.setMinHeight(dp(48));
+            radio.setButtonTintList(ColorStateList.valueOf(theme ? accent(i) : mAccent));
+            line.addView(radio, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+            line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line.setOnClickListener(v -> radio.performClick());
+        }
+        // Keep the cards and their accessible checked states in sync.
+        java.util.function.IntConsumer select = index -> {
+            for (int i = 0; i < cards.length; i++) {
+                boolean active = i == index;
+                int color = theme ? accent(i) : mAccent;
+                GradientDrawable bg = shape(active ? androidx.core.graphics.ColorUtils.blendARGB(
+                        mSurface, color, .09f) : mSurface, 24);
+                if (active) bg.setStroke(dp(2), color);
+                cards[i].setBackground(bg);
+                radios[i].setChecked(active);
+            }
+            if (sample != null) {
+                if (effect) sample.play(index);
+                else sample.recolor(index == 0 ? 0xff98c5ff : COLORS[index]);
+            }
+            if (capsule != null) capsule.setTextColor(index == 0 ? 0xff85ffcc : COLORS[index]);
+        };
+        select.accept((effect || tint) && mDraft >= 0 && mDraft < names.length
+                ? mDraft : current);
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            radios[i].setOnClickListener(v -> {
+                if (effect || tint) {
+                    mDraft = index;
+                    select.accept(index);
+                    if (getView() instanceof NestedScrollView scroll && (sample != null || capsule != null)) {
+                        scroll.smoothScrollTo(0, 0);
+                    }
+                } else if (save(key, index)) {
+                    if (theme || pack) redraw();
+                    else select.accept(index);
+                } else {
+                    select.accept(selection(key));
+                }
+            });
+        }
+        if (effect || tint) {
+            android.widget.Button apply = new android.widget.Button(requireContext());
+            apply.setAllCaps(false);
+            apply.setText(R.string.va_apply);
+            apply.setTextSize(16);
+            apply.setTextColor(ink());
+            apply.setBackgroundTintList(null);
+            apply.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33628FE9),
+                    shape(mDisc, 26), null));
+            apply.setGravity(Gravity.CENTER);
+            apply.setMinimumHeight(dp(54));
+            apply.setOnClickListener(v -> {
+                for (int i = 0; i < radios.length; i++) {
+                    if (radios[i].isChecked() && save(key, i)) {
+                        requireActivity().finish();
+                        return;
+                    }
+                }
+            });
+            int position = root.indexOfChild(group);
+            root.addView(apply, position, new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+            group.setPadding(0, dp(10), 0, 0);
         }
     }
 
@@ -300,7 +948,7 @@ public final class ValkyAtelierFragment extends Fragment {
                 android.animation.ValueAnimator.ofFloat(0f, 1f);
         private final android.graphics.drawable.Drawable logo;
         private final boolean fp;
-        private final int tint;
+        private int tint;
         private int style;
         private float progress;
 
@@ -318,8 +966,14 @@ public final class ValkyAtelierFragment extends Fragment {
             animation.setDuration(boot ? 1800 : fp ? 850 : 1700);
             animation.addUpdateListener(a -> {
                 progress = (float) a.getAnimatedValue();
+                if (progress >= 1f && logo == null) progress = .42f;
                 invalidate();
             });
+        }
+
+        void recolor(int color) {
+            tint = color;
+            play(style);
         }
 
         void play(int index) {
@@ -343,6 +997,14 @@ public final class ValkyAtelierFragment extends Fragment {
 
         @Override protected void onDraw(android.graphics.Canvas canvas) {
             float h = getHeight(), w = getWidth();
+            if (logo == null && style == 4) {
+                android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                paint.setColor(Color.WHITE);
+                paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                paint.setTextSize(16 * getResources().getDisplayMetrics().scaledDensity);
+                canvas.drawText(getContext().getString(R.string.atelier_off), w / 2, h / 2, paint);
+                return;
+            }
             if (logo == null) {
                 art.draw(canvas, fp, style, tint, progress, w / 2, h * (fp ? .5f : .9f),
                         Math.min(w * .44f, h * (fp ? .46f : .68f)), 0);
@@ -432,7 +1094,7 @@ public final class ValkyAtelierFragment extends Fragment {
     private View lockCard() {
         Context c = requireContext();
         FrameLayout frame = new FrameLayout(c);
-        decorate(frame, () -> launch(c, LockscreenDashboardFragment.class, R.string.atelier_lock));
+        decorate(frame, () -> choose(LOCK_PAGE, R.string.atelier_lock));
         frame.setMinimumHeight(dp(246));
         // A drawable in drawable-nodpi must not set the row height. Let the content and
         // the right column measure first. FrameLayout then gives this view the final size.
@@ -443,7 +1105,7 @@ public final class ValkyAtelierFragment extends Fragment {
                                 ? MeasureSpec.getSize(heightSpec) : 0);
             }
         };
-        art.setImageResource(R.drawable.atelier_ember_dunes);
+        loadPaper(art, android.app.WallpaperManager.FLAG_LOCK);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         frame.addView(art, MATCH_PARENT, MATCH_PARENT);
@@ -495,6 +1157,9 @@ public final class ValkyAtelierFragment extends Fragment {
     public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
         NestedScrollView scroll = new NestedScrollView(requireContext());
         scroll.setId(R.id.atelier_scroll);
+        mPage = getArguments() == null ? null : getArguments().getString(PAGE);
+        mDraft = state == null ? -1 : state.getInt("atelier_draft", -1);
+        mResumedOnce = false;
         populate(scroll);
         return scroll;
     }
@@ -505,48 +1170,41 @@ public final class ValkyAtelierFragment extends Fragment {
         boolean compact = config.screenWidthDp < 340 || config.fontScale > 1.25f;
         int theme = selection(THEME);
         mPack = selection(PACK);
-        mAccent = theme == 0 ? c.getColor(R.color.atelier_accent)
-                : config.isNightModeActive() ? COLORS[theme] : DARK_INK[theme];
+        mAccent = accent(theme);
         mSurface = c.getColor(R.color.atelier_surface);
         mDisc = c.getColor(R.color.atelier_disc);
         if (theme != 0) {
             mSurface = androidx.core.graphics.ColorUtils.blendARGB(mSurface, COLORS[theme], 0.09f);
             mDisc = androidx.core.graphics.ColorUtils.blendARGB(mSurface, COLORS[theme], 0.23f);
         }
+        boolean black = oledActive(c);
+        if (black) {
+            mSurface = Color.BLACK;
+            mDisc = androidx.core.graphics.ColorUtils.blendARGB(Color.BLACK, mAccent, .20f);
+        }
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(black ? Color.BLACK : Color.TRANSPARENT);
         LinearLayout root = stack(false);
         root.setPadding(dp(16), dp(12), dp(16), dp(48));
         scroll.addView(root, MATCH_PARENT, WRAP_CONTENT);
+        if (renderPage(root)) return;
+        mPage = null;
         LinearLayout side = stack(false);
         side.addView(tile(R.array.va_dark, R.string.atelier_dark, "",
-                () -> launch(c, DarkModeSettingsFragment.class, R.string.atelier_dark)),
+                () -> choose(NIGHT_PAGE, R.string.atelier_dark)),
                 new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, compact ? 0 : 1));
         LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(
                 MATCH_PARENT, WRAP_CONTENT, compact ? 0 : 1);
         below.topMargin = dp(12);
         side.addView(tile(R.array.va_system, R.string.atelier_controls,
-                getString(R.string.atelier_spread), () -> {
-                    if (!getChildFragmentManager().isStateSaved()
-                            && getChildFragmentManager().findFragmentByTag(MOTION) == null) {
-                        new MotionDialog().showNow(getChildFragmentManager(), MOTION);
-                    }
-                }), below);
+                getString(read(SIDE_PANELS) == 1 ? R.string.atelier_separate
+                        : R.string.atelier_combined),
+                () -> choose(MOTION, R.string.atelier_controls)), below);
         pair(root, lockCard(), side, compact);
         TopLevelWallpaperPreferenceController picker =
                 new TopLevelWallpaperPreferenceController(c, WALLPAPER);
         mWallpaper = tile(R.array.va_wallpaper, R.string.atelier_wallpaper,
-                picker.getTitle(), () -> {
-                    if (!canPick(picker)) {
-                        Toast.makeText(c, R.string.atelier_unavailable, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    Preference preference = new Preference(c);
-                    preference.setKey(WALLPAPER);
-                    try {
-                        picker.handlePreferenceTreeClick(preference);
-                    } catch (ActivityNotFoundException | SecurityException e) {
-                        Toast.makeText(c, R.string.atelier_unavailable, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                picker.getTitle(), () -> choose(PAPER_PAGE, R.string.atelier_wallpaper));
         pair(root, mWallpaper, tile(R.array.va_refresh, R.string.atelier_clock, "",
                 () -> launch(c, ClockPickerFragment.class, R.string.atelier_clock)), compact);
         pair(root, choiceTile(R.array.va_sun, R.string.va_theme, THEME),
@@ -556,13 +1214,7 @@ public final class ValkyAtelierFragment extends Fragment {
         View bar = choiceTile(R.array.va_battery, R.string.va_bar, BAR);
         if (status.resolveActivity(c.getPackageManager()) != null) {
             pair(root, tile(R.array.va_data, R.string.va_status, getString(R.string.va_stats),
-                    () -> {
-                        try {
-                            startActivity(status);
-                        } catch (ActivityNotFoundException | SecurityException e) {
-                            Toast.makeText(c, R.string.atelier_unavailable, Toast.LENGTH_SHORT).show();
-                        }
-                    }), bar, compact);
+                    () -> choose(STATUS_PAGE, R.string.va_status)), bar, compact);
         } else {
             root.addView(bar, MATCH_PARENT, WRAP_CONTENT);
         }
@@ -592,7 +1244,13 @@ public final class ValkyAtelierFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        refresh();
+        if (mResumedOnce && (mPage == null || EFFECTS.equals(mPage) || BAR.equals(mPage)
+                || LOCK_PAGE.equals(mPage) || PAPER_PAGE.equals(mPage)
+                || STATUS_PAGE.equals(mPage) || NIGHT_PAGE.equals(mPage))) {
+            redraw();
+        }
+        mResumedOnce = true;
+        if (mPage == null) refresh();
     }
 
     private void refresh() {
@@ -613,27 +1271,4 @@ public final class ValkyAtelierFragment extends Fragment {
         super.onDestroyView();
     }
 
-    public static final class MotionDialog extends DialogFragment {
-        @Override
-        public Dialog onCreateDialog(Bundle state) {
-            Context c = requireContext();
-            ValkyOsCornerSpreadPreferenceController[] toggles = {
-                new ValkyOsCornerSpreadPreferenceController(c, "valkyos_qs_corner_spread"),
-                new ValkyOsCornerSpreadPreferenceController(c, "valkyos_qs_corner_spread_dual")
-            };
-            return new AlertDialog.Builder(c).setTitle(R.string.atelier_spread)
-                    .setMultiChoiceItems(new String[]{getString(R.string.atelier_combined),
-                            getString(R.string.atelier_separate)},
-                            new boolean[]{toggles[0].isChecked(), toggles[1].isChecked()},
-                            (dialog, which, enabled) -> {
-                                if (!toggles[which].setChecked(enabled)) {
-                                    ((AlertDialog) dialog).getListView().setItemChecked(which,
-                                            toggles[which].isChecked());
-                                    Toast.makeText(c, R.string.atelier_unavailable,
-                                            Toast.LENGTH_SHORT).show();
-                                }
-                            })
-                    .setPositiveButton(android.R.string.ok, null).create();
-        }
-    }
 }

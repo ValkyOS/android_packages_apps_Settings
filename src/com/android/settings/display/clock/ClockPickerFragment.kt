@@ -6,6 +6,7 @@
 package com.android.settings.display.clock
 
 import android.app.WallpaperManager
+import com.android.settings.homepage.ValkyAtelierFragment
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.UserHandle
@@ -145,16 +146,25 @@ class ClockPickerFragment : Fragment() {
                             UserHandle.USER_CURRENT
                         )
                     }
-                    ClockPickerScreen(
-                        initialClock = initialClock,
-                        initialSize = initialSize,
-                        initialColorMode = initialColorMode,
-                        initialCustomColor = initialCustomColor,
-                        onApply = { clockStyle, clockSize, colorMode, customColor ->
-                            applyClock(clockStyle, clockSize, colorMode, customColor)
-                            requireActivity().onBackPressedDispatcher.onBackPressed()
-                        }
-                    )
+                    val palette = MaterialTheme.colorScheme
+                    val oled = ValkyAtelierFragment.oledActive(context)
+                    val accent = Color(ValkyAtelierFragment.galleryAccent(context))
+                    MaterialTheme(colorScheme = palette.copy(
+                        primary = accent,
+                        surfaceVariant = if (oled) Color.Black else palette.surfaceVariant,
+                        surface = if (oled) Color.Black else palette.surface,
+                    )) {
+                        ClockPickerScreen(
+                            initialClock = initialClock,
+                            initialSize = initialSize,
+                            initialColorMode = initialColorMode,
+                            initialCustomColor = initialCustomColor,
+                            onApply = { clockStyle, clockSize, colorMode, customColor ->
+                                applyClock(clockStyle, clockSize, colorMode, customColor)
+                                requireActivity().onBackPressedDispatcher.onBackPressed()
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -236,6 +246,19 @@ fun ClockPickerScreen(
     var selectedCustomColor by rememberSaveable { mutableIntStateOf(initialCustomColor) }
     val clockNames = stringArrayResource(R.array.valkyos_clock_style_entries)
     val clockLayouts = remember { ClockUtils.CLOCK_LAYOUTS }
+    var gallery by rememberSaveable { mutableIntStateOf(0) }
+    val styles = remember(gallery, initialClock) {
+        val atelier = setOf(R.layout.keyguard_clock_atelier_pillar,
+            R.layout.keyguard_clock_atelier_pill, R.layout.keyguard_clock_atelier_vogue,
+            R.layout.keyguard_clock_atelier_quad)
+        clockLayouts.indices.filter { index ->
+            when (gallery) {
+                1 -> clockLayouts[index] in atelier
+                2 -> index == initialClock.coerceIn(clockLayouts.indices)
+                else -> true
+            }
+        }
+    }
     val context = LocalContext.current
     val hostView = LocalView.current
 
@@ -268,9 +291,9 @@ fun ClockPickerScreen(
         selectedCustomColor
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Adaptive(148.dp),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -298,10 +321,20 @@ fun ClockPickerScreen(
                 )
             }
 
+            item(key = "atelier_filters", span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(R.string.va_all_clocks, R.string.atelier_title, R.string.va_current)
+                        .forEachIndexed { i, label ->
+                            ColorModeChip(gallery == i, stringResource(label)) { gallery = i }
+                        }
+                }
+            }
             items(
-                count = clockLayouts.size,
-                key = { it }
-            ) { index ->
+                count = styles.size,
+                key = { styles[it] }
+            ) { position ->
+                val index = styles[position]
                 ClockItem(
                     styleIndex = index,
                     name = clockNames[index],
@@ -555,11 +588,11 @@ private fun ClockItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(220.dp)
+            .height(252.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(28.dp),
         border = if (isSelected) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
         } else null,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -647,12 +680,14 @@ private fun ClockItem(
                 text = name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 6.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
