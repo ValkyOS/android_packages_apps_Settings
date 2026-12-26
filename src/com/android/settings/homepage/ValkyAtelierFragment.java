@@ -777,6 +777,419 @@ public final class ValkyAtelierFragment extends Fragment {
         });
     }
 
+    private static final String EDGE = "valky_atelier_edge";
+    private static final String VOLUME = "valky_atelier_volume";
+    private static final String SLEEP = "valky_atelier_sleep";
+    private static final String WAKE = "valky_atelier_wake";
+    private static final String SPEED = "valky_atelier_speed";
+    private static final String FONTS = "atelier_fonts";
+    private static final String FONT_CATEGORY = "android.theme.customization.font";
+
+    private void section(LinearLayout root, int title) {
+        TextView label = text(getString(title), 15, mAccent, true);
+        label.setPaddingRelative(dp(8), dp(6), dp(8), 0);
+        append(root, label);
+    }
+
+    private void chooseValue(LinearLayout root, String key, String[] names) {
+        radioList(root, names, read(key), index -> {
+            save(key, index);
+            redraw();
+        });
+    }
+
+    private int value(String key, int fallback) {
+        return Settings.Secure.getInt(requireContext().getContentResolver(), key, fallback);
+    }
+
+    private void range(LinearLayout root, String key, int title, int min, int max, int fallback) {
+        int unit = "volume_dialog_dismiss_timeout".equals(key) ? 1000 : 1;
+        int initial = Math.max(min, Math.min(max, value(key, fallback * unit) / unit));
+        LinearLayout card = stack(false);
+        card.setPadding(dp(16), dp(12), dp(16), dp(4));
+        card.setBackground(shape(mSurface, 22));
+        TextView label = text(getString(title, initial), 16, ink(), true);
+        card.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(requireContext());
+        seek.setMax(max - min);
+        seek.setProgress(initial - min);
+        seek.setMinHeight(dp(48));
+        seek.setThumbTintList(ColorStateList.valueOf(mAccent));
+        seek.setProgressTintList(ColorStateList.valueOf(mAccent));
+        seek.setContentDescription(label.getText());
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            private boolean dragging;
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {
+                dragging = true;
+            }
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int v, boolean user) {
+                label.setText(getString(title, min + v));
+                bar.setContentDescription(label.getText());
+                if (user && !dragging) {
+                    save(key, (min + v) * unit);
+                    redraw();
+                }
+            }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {
+                dragging = false;
+                save(key, (min + bar.getProgress()) * unit);
+                redraw();
+            }
+        });
+        card.addView(seek, MATCH_PARENT, WRAP_CONTENT);
+        append(root, card);
+    }
+
+    private void palette(LinearLayout root, String key, boolean automatic) {
+        section(root, R.string.at125_color);
+        int current = value(key, automatic ? 0 : 0xffadcaff);
+        if (automatic) {
+            toggle(root, R.string.at125_app, current == 0, enabled -> {
+                boolean ok = save(key, enabled ? 0 : mAccent);
+                if (ok) redraw();
+                return ok;
+            });
+        }
+        android.widget.HorizontalScrollView strip =
+                new android.widget.HorizontalScrollView(requireContext());
+        LinearLayout swatches = stack(true);
+        String[] names = options(THEME);
+        for (int i = 1; i < COLORS.length; i++) {
+            int color = COLORS[i];
+            ImageView circle = new ImageView(requireContext());
+            GradientDrawable dot = shape(color, 20);
+            if (current == color) dot.setStroke(dp(3), ink());
+            circle.setBackground(dot);
+            circle.setSelected(current == color);
+            circle.setContentDescription(names[i]);
+            circle.setOnClickListener(v -> {
+                if (save(key, color)) redraw();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
+            lp.setMarginEnd(dp(10));
+            swatches.addView(circle, lp);
+        }
+        strip.addView(swatches);
+        append(root, strip);
+        android.widget.Button custom = new android.widget.Button(requireContext());
+        custom.setText(R.string.valkyos_clock_choose_color);
+        custom.setAllCaps(false);
+        custom.setOnClickListener(v -> {
+            android.widget.EditText edit = new android.widget.EditText(requireContext());
+            edit.setSingleLine();
+            edit.setText(String.format(java.util.Locale.ROOT, "#%06X",
+                    (current == 0 ? mAccent : current) & 0xffffff));
+            edit.selectAll();
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.valkyos_clock_color_hex_label).setView(edit)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn -> {
+                String hex = edit.getText().toString().trim();
+                if (!hex.matches("#[0-9a-fA-F]{6}")) {
+                    edit.setError(getString(R.string.valkyos_clock_color_invalid));
+                    return;
+                }
+                if (save(key, Color.parseColor(hex))) {
+                    dialog.dismiss();
+                    redraw();
+                }
+            });
+        });
+        append(root, custom);
+    }
+
+    private void edgePage(LinearLayout root) {
+        int mode = read(EDGE);
+        if (mode > 0) {
+            int color = read(EDGE + "_color");
+            sample125(root, mode, color == 0 ? 0xff8fbcff : color,
+                    3 + 2 * read(EDGE + "_thickness"), 1500 + 1000 * read(EDGE + "_duration"));
+        }
+        chooseValue(root, EDGE, labels(R.string.atelier_off, R.string.va_pulse,
+                R.string.at125_travel, R.string.at125_breathe));
+        if (mode == 0) return;
+        section(root, R.string.at125_thickness);
+        chooseValue(root, EDGE + "_thickness", labels(R.string.at125_thin, R.string.at125_medium,
+                R.string.at125_wide));
+        section(root, R.string.at125_time);
+        chooseValue(root, EDGE + "_duration", getResources().getStringArray(R.array.at125_times));
+        palette(root, EDGE + "_color", true);
+    }
+
+    private void transitionPage(LinearLayout root) {
+        String[] modes = labels(R.string.va_original, R.string.at125_fade,
+                R.string.at125_vertical, R.string.at125_horizontal);
+        int speed = read(SPEED);
+        int duration = speed == 1 ? 290 : speed == 2 ? 200 : 400;
+        section(root, R.string.at125_off);
+        if (read(SLEEP) != 0) sample125(root, 3 + read(SLEEP), mAccent, 0, duration);
+        chooseValue(root, SLEEP, modes);
+        section(root, R.string.at125_on);
+        if (read(WAKE) != 0) sample125(root, 6 + read(WAKE), mAccent, 0, duration);
+        chooseValue(root, WAKE, modes);
+        section(root, R.string.at125_speed);
+        chooseValue(root, SPEED, labels(R.string.at125_normal, R.string.at125_fast,
+                R.string.at125_instant));
+    }
+
+    private void sample125(LinearLayout root, int mode, int color, int thickness, int duration) {
+        View stage = new View(requireContext()) {
+            final android.graphics.Paint paint = new android.graphics.Paint(1);
+            final android.graphics.Path outline = new android.graphics.Path();
+            final android.graphics.Path trail = new android.graphics.Path();
+            final android.graphics.PathMeasure path = new android.graphics.PathMeasure();
+            final android.animation.ValueAnimator motion = android.animation.ValueAnimator.ofFloat(0, 1);
+            {
+                setBackground(shape(0xff111520, 20));
+                setClipToOutline(true);
+                setContentDescription(getString(R.string.va_replay));
+                motion.setDuration(Math.max(100, Math.min(3500, duration)));
+                motion.setInterpolator(new android.view.animation.LinearInterpolator());
+                motion.addUpdateListener(anim -> invalidate());
+                setOnClickListener(v -> motion.start());
+            }
+            @Override protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                motion.start();
+            }
+            @Override protected void onDetachedFromWindow() {
+                motion.cancel();
+                super.onDetachedFromWindow();
+            }
+            @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+                outline.rewind();
+                outline.addRoundRect(dp(5), dp(5), w - dp(5), h - dp(5),
+                        dp(16), dp(16), android.graphics.Path.Direction.CW);
+                path.setPath(outline, true);
+            }
+            @Override protected void onDraw(android.graphics.Canvas canvas) {
+                float p = motion.isRunning() ? motion.getAnimatedFraction() : .32f;
+                float w = getWidth(), h = getHeight();
+                paint.setColor(color);
+                if (mode <= 3) {
+                    paint.setStrokeWidth(dp(Math.max(1, Math.min(7, thickness))));
+                    paint.setStyle(android.graphics.Paint.Style.STROKE);
+                    if (mode == 2) {
+                        float len = path.getLength(), end = (p * 2 % 1) * len, start = end - len * .28f;
+                        trail.rewind();
+                        if (start < 0) path.getSegment(len + start, len, trail, true);
+                        path.getSegment(Math.max(0, start), end, trail, true);
+                        canvas.drawPath(trail, paint);
+                    } else {
+                        double wave = Math.sin(Math.PI * p * (mode == 1 ? 3 : 1));
+                        paint.setAlpha(motion.isRunning() ? (int) (255 * wave * wave) : 255);
+                        canvas.drawPath(outline, paint);
+                    }
+                } else {
+                    float amount = mode > 6 ? p : 1 - p;
+                    int effect = (mode - 4) % 3;
+                    canvas.drawColor(Color.BLACK);
+                    if (effect == 0) paint.setAlpha((int) (255 * amount));
+                    float dx = effect == 2 ? (1 - amount) * w / 2 : 0;
+                    float dy = effect == 1 ? (1 - amount) * h / 2 : 0;
+                    canvas.drawRect(dx, dy, w - dx, h - dy, paint);
+                }
+            }
+        };
+        root.addView(stage, MATCH_PARENT, dp(126));
+        TextView replay = text(getString(R.string.va_replay), 15, mAccent, true);
+        replay.setGravity(Gravity.CENTER);
+        replay.setMinHeight(dp(48));
+        replay.setOnClickListener(v -> stage.performClick());
+        append(root, replay);
+    }
+
+    private int mPrismLevel = 62;
+
+    private View prismSample(int kind, int accent, boolean percent) {
+        return new View(requireContext()) {
+            private final PrismTrack renderer = new PrismTrack();
+            private final android.graphics.Paint speaker =
+                    new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float progress = mPrismLevel / 100f;
+                renderer.draw(c, getWidth(), getHeight(), kind, progress, accent, percent, true, false);
+                c.save();
+                float scale = Math.min(getWidth() / 66f, getHeight() / 130f);
+                c.translate(getWidth()/2f, getHeight() - 18 * scale);
+                c.scale(scale, scale);
+                speaker.setColor(PrismTrack.iconColor(kind, progress, true));
+                speaker.setStrokeWidth(2);
+                speaker.setStyle(android.graphics.Paint.Style.FILL);
+                c.drawRect(-9, -3, -4, 3, speaker);
+                for (int i = 0; i < 5; i++) c.drawLine(-5+i,-3-i,-5+i,3+i,speaker);
+                speaker.setStyle(android.graphics.Paint.Style.STROKE);
+                c.drawArc(-5,-6,7,6,-55,110,false,speaker);
+                c.restore();
+            }
+        };
+    }
+
+    private void prismGallery(LinearLayout root, int selected, int color, boolean percent,
+            View preview) {
+        section(root, R.string.prism_design);
+        String[] names = {"Line", "Radio", "Wheel", "Capsule", "Steps", "Beads", "Wave", "Matrix"};
+        View[] samples = new View[8];
+        int columns = getResources().getConfiguration().fontScale > 1.15f
+                || getResources().getConfiguration().screenWidthDp < 360 ? 2 : 4;
+        for (int start = 0; start < 8; start += columns) {
+            LinearLayout line = stack(true);
+            for (int j = start; j < start + columns; j++) {
+                final int kind = j+1;
+                LinearLayout card = stack(false);
+                card.setGravity(Gravity.CENTER);
+                card.setPadding(0, dp(9), 0, dp(9));
+                decorate(card, () -> {
+                    if (save(VOLUME + "_pillar", kind)) redraw();
+                });
+                card.setSelected(selected == kind);
+                card.setContentDescription(names[j]);
+                if (kind == selected) {
+                    GradientDrawable frame = shape(mSurface, 25);
+                    frame.setStroke(dp(2), mAccent);
+                    card.setBackground(frame);
+                }
+                samples[j] = prismSample(kind, color, percent);
+                card.addView(samples[j], dp(44), dp(98));
+                TextView name = text(names[j], 12, ink(), true);
+                name.setGravity(Gravity.CENTER);
+                name.setPadding(0, dp(6), 0, 0);
+                card.addView(name);
+                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1);
+                layout.setMargins(dp(2), 0, dp(2), 0);
+                line.addView(card, layout);
+            }
+            append(root, line);
+        }
+        android.widget.SeekBar level = new android.widget.SeekBar(requireContext());
+        level.setContentDescription(getString(R.string.prism_preview));
+        level.setProgress(mPrismLevel);
+        level.setMinHeight(dp(48));
+        level.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(android.widget.SeekBar v) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar v) {}
+            @Override public void onProgressChanged(android.widget.SeekBar v,int i,boolean user) {
+                mPrismLevel = i;
+                for (View sample : samples) sample.invalidate();
+                preview.invalidate();
+            }
+        });
+        append(root, level);
+        toggle(root, R.string.prism_enable, selected != 0, enabled -> {
+            boolean ok = save(VOLUME + "_pillar", enabled ? 2 : 0);
+            if (ok) redraw();
+            return ok;
+        });
+        if (selected != 0) {
+            toggle(root, R.string.prism_percent, percent, enabled -> {
+                boolean ok = save(VOLUME + "_percent", enabled ? 1 : 0);
+                if (ok) redraw();
+                return ok;
+            });
+        }
+        range(root, "volume_dialog_dismiss_timeout", R.string.prism_timeout, 1, 8, 3);
+    }
+
+    private void volumePage(LinearLayout root) {
+        int saved = read(VOLUME + "_pillar");
+        int pillar = saved >= 1 && saved <= 8 ? saved : 0;
+        boolean percent = value(VOLUME + "_percent", 1) != 0;
+        int mode = read(VOLUME);
+        int opacity = value(VOLUME + "_opacity", mode == 2 ? 65 : 95);
+        int radius = value(VOLUME + "_radius", mode == 1 ? 12 : 30);
+        int color = value(VOLUME + "_color", 0xffadcaff);
+        boolean left = LineageSettings.Secure.getInt(requireContext().getContentResolver(),
+                LineageSettings.Secure.VOLUME_PANEL_ON_LEFT, 0) != 0;
+        FrameLayout stage = new FrameLayout(requireContext());
+        stage.setBackground(shape(mDisc, 24));
+        LinearLayout surface = stack(false);
+        surface.setGravity(Gravity.CENTER);
+        int bg = mode == 1 ? 0xff101219 : mode == 2 ? 0xff34445d : mode == 3
+                ? Color.rgb(Color.red(color)/4, Color.green(color)/4, Color.blue(color)/4) : mSurface;
+        GradientDrawable panel = shape(bg, mode == 0 ? 30 : radius);
+        if (mode != 0) panel.setAlpha(255 * opacity / 100);
+        if (mode == 3 || mode == 2) panel.setStroke(dp(1), mode == 3 ? color : 0x80ffffff);
+        surface.setBackground(panel);
+        View track = pillar == 0 ? new View(requireContext()) : prismSample(pillar, color, percent);
+        if (pillar == 0) track.setBackground(shape(mode == 1 ? Color.WHITE : mode == 2 ? 0xffbbddff
+                : mode == 3 ? color : mAccent, 16));
+        if (pillar == 0) surface.addView(track, dp(mode == 1 ? 20 : 32), dp(84));
+        else surface.addView(track, dp(48), dp(120));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(58), dp(132),
+                Gravity.CENTER_VERTICAL | (left ? Gravity.LEFT : Gravity.RIGHT));
+        lp.setMargins(dp(16), 0, dp(16), 0);
+        stage.addView(surface, lp);
+        root.addView(stage, MATCH_PARENT, dp(158));
+        prismGallery(root, pillar, color, percent, track);
+        section(root, R.string.at125_style);
+        chooseValue(root, VOLUME, labels(R.string.va_original, R.string.at125_min,
+                R.string.at125_glass, R.string.atelier_title));
+        toggle(root, R.string.at125_left, left, enabled -> {
+            boolean ok = LineageSettings.Secure.putInt(requireContext().getContentResolver(),
+                    LineageSettings.Secure.VOLUME_PANEL_ON_LEFT, enabled ? 1 : 0);
+            if (ok) redraw();
+            return ok;
+        });
+        if (mode != 0) {
+            range(root, VOLUME + "_opacity", R.string.at125_opacity, 40, 100, opacity);
+            range(root, VOLUME + "_radius", R.string.at125_radius, 0, 36, radius);
+        }
+        if (mode == 3 || pillar == 2 || pillar == 3 || pillar == 7)
+            palette(root, VOLUME + "_color", false);
+    }
+
+    private void fontsPage(LinearLayout root) {
+        String[] packages = {"", "org.lineageos.overlay.font.lato",
+                "org.lineageos.overlay.font.rubik", "com.android.theme.font.notoserifsource"};
+        String[] families = {"google-sans-flex", "lato", "rubik", "serif"};
+        String[] names = {getString(R.string.at125_default_font), "Lato", "Rubik",
+                "Noto Serif / Source Sans Pro"};
+        String active;
+        try {
+            active = themeData().optString(FONT_CATEGORY);
+        } catch (org.json.JSONException e) {
+            unavailable();
+            return;
+        }
+        for (int i = 0; i < packages.length; i++) {
+            String name = packages[i];
+            boolean current = name.equals(active);
+            LinearLayout card = stack(false);
+            card.setPadding(dp(20), dp(16), dp(20), dp(16));
+            decorate(card, () -> {
+                try {
+                    org.json.JSONObject latest = themeData();
+                    if (name.isEmpty()) latest.remove(FONT_CATEGORY);
+                    else latest.put(FONT_CATEGORY, name);
+                    if (Settings.Secure.putString(requireContext().getContentResolver(),
+                            Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES,
+                            latest.toString())) redraw();
+                    else unavailable();
+                } catch (org.json.JSONException | SecurityException e) {
+                    unavailable();
+                }
+            });
+            TextView title = text((current ? "✓  " : "") + names[i], 19, ink(), true);
+            title.setTypeface(Typeface.create(families[i], Typeface.NORMAL));
+            TextView sample = text(getString(R.string.at125_sample), 17, ink(), false);
+            sample.setTypeface(Typeface.create(i == 3 ? "source-sans-pro" : families[i],
+                    Typeface.NORMAL));
+            card.addView(title);
+            card.addView(sample);
+            card.setSelected(current);
+            if (current) card.setBackground(shape(mDisc, 24));
+            append(root, card);
+        }
+    }
+
+    private org.json.JSONObject themeData() throws org.json.JSONException {
+        String json = Settings.Secure.getString(requireContext().getContentResolver(),
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES);
+        return json == null || json.isEmpty() ? new org.json.JSONObject()
+                : new org.json.JSONObject(json);
+    }
+
     private void effectsPage(LinearLayout root) {
         link(root, R.array.va_gestures, R.string.va_fp_style, FP_STYLE);
         link(root, R.array.va_sun, R.string.va_fingerprint, FP);
@@ -785,6 +1198,8 @@ public final class ValkyAtelierFragment extends Fragment {
         if (UserHandle.myUserId() == 0) {
             link(root, R.array.va_system, R.string.va_boot, BOOT);
             caption(root, R.string.va_note);
+        } else {
+            caption(root, R.string.va_boot_owner);
         }
     }
 
@@ -792,6 +1207,10 @@ public final class ValkyAtelierFragment extends Fragment {
     private boolean renderPage(LinearLayout root) {
         if (mPage == null) return false;
         switch (mPage) {
+            case EDGE -> edgePage(root);
+            case SLEEP -> transitionPage(root);
+            case FONTS -> fontsPage(root);
+            case VOLUME -> volumePage(root);
             case BAR -> barPage(root);
             case LOCK_PAGE -> wallpaperPage(root, true);
             case PAPER_PAGE -> wallpaperPage(root, false);
@@ -803,18 +1222,121 @@ public final class ValkyAtelierFragment extends Fragment {
                     choices(root, mPage);
             case BOOT -> {
                 if (UserHandle.myUserId() != 0) return false;
-                choices(root, BOOT);
+                bootPage(root);
             }
             default -> { return false; }
         }
         return true;
     }
 
+    private void bootPage(LinearLayout root) {
+        Context context = requireContext();
+        String[] names = options(BOOT);
+        int saved = selection(BOOT);
+        if (mDraft < 0 || mDraft >= names.length) mDraft = saved;
+        append(root, text(getString(R.string.va_boot_saved, names[saved]), 15, mAccent, true));
+
+        android.widget.RadioGroup list = new android.widget.RadioGroup(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        append(root, list);
+        android.widget.RadioButton[] rows = new android.widget.RadioButton[names.length];
+        for (int i = 0; i < names.length; i++) {
+            android.widget.RadioButton item = new android.widget.RadioButton(context);
+            rows[i] = item;
+            item.setId(View.generateViewId());
+            item.setSaveEnabled(false); // Restore the draft by style, not by generated view ID.
+            item.setText(names[i]);
+            item.setTextSize(17);
+            item.setTextColor(ink());
+            item.setButtonTintList(ColorStateList.valueOf(mAccent));
+            item.setMinHeight(dp(56));
+            item.setPaddingRelative(dp(10), dp(8), dp(12), dp(8));
+            android.widget.RadioGroup.LayoutParams lp =
+                    new android.widget.RadioGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
+            lp.bottomMargin = dp(6);
+            list.addView(item, lp);
+        }
+
+        // A fixed viewport leaves the choices reachable even on short screens.
+        FrameLayout stage = new FrameLayout(context);
+        stage.setBackground(shape(0xff070a11, 24));
+        ImageView logo = new ImageView(context);
+        logo.setImageResource(R.drawable.atelier_mark);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        stage.addView(logo, new FrameLayout.LayoutParams(dp(112), dp(74), Gravity.CENTER));
+        int height = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE ? 110 : 156;
+        root.addView(stage, new LinearLayout.LayoutParams(MATCH_PARENT, dp(height)));
+
+        android.widget.Button replay = new android.widget.Button(context);
+        replay.setText(R.string.va_replay);
+        replay.setAllCaps(false);
+        replay.setTextColor(mAccent);
+        replay.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33628FE9),
+                shape(mSurface, 24), null));
+        replay.setMinHeight(dp(48));
+        android.widget.Button apply = new android.widget.Button(context);
+        apply.setAllCaps(false);
+        apply.setMinHeight(dp(54));
+        apply.setTextColor(ink());
+        apply.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33628FE9),
+                shape(mDisc, 26), null));
+        for (android.widget.Button button : new android.widget.Button[]{replay, apply}) {
+            button.setBackgroundTintList(null);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
+            lp.topMargin = dp(10);
+            root.addView(button, lp);
+        }
+
+        android.animation.ValueAnimator motion = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        motion.setDuration(2400);
+        motion.setInterpolator(new android.view.animation.LinearInterpolator());
+        motion.addUpdateListener(anim -> {
+            double phase = anim.getAnimatedFraction() * 2 * Math.PI;
+            float scale = mDraft == 1 ? (float) (.95 + .05 * Math.cos(phase)) : 1f;
+            logo.setScaleX(scale);
+            logo.setScaleY(scale);
+            logo.setTranslationY(mDraft == 2 ? dp(12) * (float) Math.sin(phase) : 0f);
+        });
+        stage.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) { motion.cancel(); }
+        });
+        Runnable preview = () -> {
+            motion.cancel();
+            logo.setScaleX(1f);
+            logo.setScaleY(1f);
+            logo.setTranslationY(0f);
+            if (mDraft != 0 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                motion.start();
+            }
+        };
+        replay.setOnClickListener(v -> preview.run());
+        apply.setOnClickListener(v -> {
+            if (save(BOOT, mDraft)) requireActivity().finish();
+        });
+        list.setOnCheckedChangeListener((group, id) -> {
+            int index = group.indexOfChild(group.findViewById(id));
+            if (index < 0 || index >= rows.length) return;
+            mDraft = index;
+            for (int i = 0; i < rows.length; i++) {
+                GradientDrawable bg = shape(i == index ? mDisc : mSurface, 22);
+                if (i == index) bg.setStroke(dp(2), mAccent);
+                rows[i].setBackground(bg);
+            }
+            apply.setText(getString(R.string.va_boot_apply, names[index]));
+            replay.setVisibility(index == 0 ? View.GONE : View.VISIBLE);
+            preview.run();
+        });
+        list.check(rows[mDraft].getId());
+    }
+
+
     private void choices(LinearLayout root, String key) {
         boolean pack = PACK.equals(key);
         boolean theme = THEME.equals(key);
-        boolean boot = BOOT.equals(key);
-        boolean effect = boot || FP_STYLE.equals(key) || WIRE_STYLE.equals(key);
+        boolean effect = FP_STYLE.equals(key) || WIRE_STYLE.equals(key);
         boolean tint = isTint(key);
         String[] names = options(key);
         int current = selection(key);
@@ -824,7 +1346,7 @@ public final class ValkyAtelierFragment extends Fragment {
         if (effect || (tint && !ACCENT.equals(key) && !disabled)) {
             boolean fp = FP_STYLE.equals(key) || FP.equals(key);
             int color = read(fp ? FP : POWER);
-            sample = new Preview(requireContext(), fp, boot, color == 0 ? 0xff98c5ff : color);
+            sample = new Preview(requireContext(), fp, color == 0 ? 0xff98c5ff : color);
             sample.setMinimumHeight(dp(getResources().getConfiguration().orientation
                     == Configuration.ORIENTATION_LANDSCAPE ? 124 : 202));
             sample.play(effect ? current : selection(fp ? FP_STYLE : WIRE_STYLE));
@@ -953,27 +1475,25 @@ public final class ValkyAtelierFragment extends Fragment {
         private final AtelierMotion art = new AtelierMotion();
         private final android.animation.ValueAnimator animation =
                 android.animation.ValueAnimator.ofFloat(0f, 1f);
-        private final android.graphics.drawable.Drawable logo;
         private final boolean fp;
         private int tint;
         private int style;
         private float progress;
 
-        Preview(Context context, boolean fingerprint, boolean boot, int color) {
+        Preview(Context context, boolean fingerprint, int color) {
             super(context);
             fp = fingerprint;
             tint = color;
-            logo = boot ? context.getDrawable(R.drawable.atelier_mark) : null;
             GradientDrawable background = new GradientDrawable();
             background.setColor(0xff111520);
             background.setCornerRadius(20 * getResources().getDisplayMetrics().density);
             setBackground(background);
             setContentDescription(context.getString(R.string.va_preview));
             setOnClickListener(v -> play(style));
-            animation.setDuration(boot ? 1800 : fp ? 850 : 1700);
+            animation.setDuration(fp ? 850 : 1700);
             animation.addUpdateListener(a -> {
                 progress = (float) a.getAnimatedValue();
-                if (progress >= 1f && logo == null) progress = .42f;
+                if (progress >= 1f) progress = .42f;
                 invalidate();
             });
         }
@@ -1004,7 +1524,7 @@ public final class ValkyAtelierFragment extends Fragment {
 
         @Override protected void onDraw(android.graphics.Canvas canvas) {
             float h = getHeight(), w = getWidth();
-            if (logo == null && style == 4) {
+            if (style == 4) {
                 android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
                 paint.setColor(Color.WHITE);
                 paint.setTextAlign(android.graphics.Paint.Align.CENTER);
@@ -1012,18 +1532,8 @@ public final class ValkyAtelierFragment extends Fragment {
                 canvas.drawText(getContext().getString(R.string.atelier_off), w / 2, h / 2, paint);
                 return;
             }
-            if (logo == null) {
-                art.draw(canvas, fp, style, tint, progress, w / 2, h * (fp ? .5f : .9f),
-                        Math.min(w * .44f, h * (fp ? .46f : .68f)), 0);
-                return;
-            }
-            float wave = (float) Math.sin(progress * Math.PI * 2);
-            int size = (int) (Math.min(w, h) * (style == 1 ? .29f + wave * .04f : .29f));
-            canvas.save();
-            canvas.translate(w / 2, h * (.5f + (style == 2 ? wave * .1f : 0)));
-            logo.setBounds(-size, -size, size, size);
-            logo.draw(canvas);
-            canvas.restore();
+            art.draw(canvas, fp, style, tint, progress, w / 2, h * (fp ? .5f : .9f),
+                    Math.min(w * .44f, h * (fp ? .46f : .68f)), 0);
         }
     }
 
@@ -1070,7 +1580,9 @@ public final class ValkyAtelierFragment extends Fragment {
         v.setText(label);
         v.setTextColor(color);
         v.setTextSize(sp);
-        if (medium) v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        int family = medium ? com.android.internal.R.string.config_headlineFontFamilyMedium
+                : com.android.internal.R.string.config_bodyFontFamily;
+        v.setTypeface(Typeface.create(getString(family), Typeface.NORMAL));
         return v;
     }
 
@@ -1225,6 +1737,14 @@ public final class ValkyAtelierFragment extends Fragment {
         } else {
             root.addView(bar, MATCH_PARENT, WRAP_CONTENT);
         }
+        pair(root, tile(R.array.va_sun, R.string.at125_edge,
+                getString(R.string.at125_edge_sub), () -> choose(EDGE, R.string.at125_edge)),
+                tile(R.array.va_apps, R.string.at125_font,
+                getString(R.string.at125_font_sub), () -> choose(FONTS, R.string.at125_font)), compact);
+        pair(root, tile(R.array.va_system, R.string.at125_screen,
+                getString(R.string.at125_screen_sub), () -> choose(SLEEP, R.string.at125_screen)),
+                tile(R.array.va_data, R.string.at125_volume,
+                getString(R.string.at125_volume_sub), () -> choose(VOLUME, R.string.at125_volume)), compact);
         root.addView(tile(R.array.va_gestures, R.string.va_anim,
                 getString(UserHandle.myUserId() == 0 ? R.string.va_effects : R.string.va_secondary),
                 () -> choose(EFFECTS, R.string.va_anim)), MATCH_PARENT, WRAP_CONTENT);

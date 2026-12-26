@@ -27,7 +27,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@*android:string/config_bodyFontFamilyMedium"
             android:text="@string/atelier_brand"
             android:textColor="@color/atelier_accent"
             android:textSize="13sp" />
@@ -42,7 +42,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@*android:string/config_bodyFontFamilyMedium"
         android:letterSpacing="-0.03"
         android:text="@string/atelier_title"
         android:textColor="@color/atelier_text"

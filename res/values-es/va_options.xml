@@ -40,4 +40,51 @@
     <string name="va_count">Actividades activadas · %1$d</string>
     <string name="va_fp_style">Efecto de huella</string>
     <string name="va_wire_style">Efecto de carga por cable</string>
+    <string name="va_boot_saved">Animación guardada · %1$s</string>
+    <string name="va_boot_apply">Aplicar %1$s</string>
+    <string name="va_boot_owner">Solo el propietario puede cambiar la animación de arranque.</string>
+    <string name="at125_edge">Iluminación de bordes</string>
+    <string name="at125_edge_sub">Efectos de notificación</string>
+    <string name="at125_font">Fuente del sistema</string>
+    <string name="at125_font_sub">Tipografía y vista previa</string>
+    <string name="at125_screen">Transiciones de pantalla</string>
+    <string name="at125_screen_sub">Encendido y apagado</string>
+    <string name="at125_volume">Panel de volumen</string>
+    <string name="at125_volume_sub">Estilo y posición</string>
+    <string name="at125_app">Usar el color de la notificación</string>
+    <string name="at125_breathe">Respiración</string>
+    <string name="at125_color">Color</string>
+    <string name="at125_default_font">Original · Google Sans Flex</string>
+    <string name="at125_fade">Fundido</string>
+    <string name="at125_fast">Rápida</string>
+    <string name="at125_glass">Cristal</string>
+    <string name="at125_horizontal">Horizontal</string>
+    <string name="at125_instant">Muy rápida</string>
+    <string name="at125_left">Mostrar a la izquierda</string>
+    <string name="at125_medium">Medio</string>
+    <string name="at125_min">Minimalista</string>
+    <string name="at125_normal">Normal</string>
+    <string name="at125_off">Al apagar la pantalla</string>
+    <string name="at125_on">Al encender la pantalla</string>
+    <string name="at125_opacity">Opacidad · %1$d%%</string>
+    <string name="at125_radius">Radio de esquinas · %1$d dp</string>
+    <string name="at125_sample">El veloz murciélago hindú comía feliz cardillo y kiwi · 123</string>
+    <string name="at125_speed">Velocidad</string>
+    <string name="at125_style">Estilo</string>
+    <string name="at125_thickness">Grosor del borde</string>
+    <string name="at125_thin">Fino</string>
+    <string name="at125_time">Duración</string>
+    <string name="at125_travel">Recorrido</string>
+    <string name="at125_vertical">Vertical</string>
+    <string name="at125_wide">Grueso</string>
+    <string-array name="at125_times">
+        <item>1,5 s</item>
+        <item>2,5 s</item>
+        <item>3,5 s</item>
+    </string-array>
+    <string name="prism_design">Prism Pillars</string>
+    <string name="prism_preview">Nivel de la vista previa</string>
+    <string name="prism_enable">Usar Prism Pillars</string>
+    <string name="prism_percent">Mostrar porcentaje</string>
+    <string name="prism_timeout">Ocultar después de %1$d s</string>
 </resources>
