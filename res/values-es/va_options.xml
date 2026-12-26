@@ -92,4 +92,18 @@
     <string name="va130_letter">Aparición gradual de letras</string>
     <string name="va130_blink">Parpadeo suave del cursor</string>
     <string name="va130_keys">Vibrar al pulsar los botones de volumen</string>
+    <string name="va131_alerts">Avisos emergentes</string>
+    <string name="va131_summary">Compacto y Valky Island</string>
+    <string name="va131_style">Estilo del aviso</string>
+    <string name="va131_time">Duración · %1$d s</string>
+    <string name="va131_opacity">Opacidad · %1$d%%</string>
+    <string name="va131_quiet">Ocultar avisos en pantalla completa</string>
+    <string name="va131_example">Tienes un mensaje nuevo</string>
+    <string name="va131_now">ahora</string>
+    <string name="va131_replay">Toca para probar</string>
+    <string-array name="va131_modes">
+        <item>Tarjeta</item>
+        <item>Compacto</item>
+        <item>Valky Island</item>
+    </string-array>
 </resources>

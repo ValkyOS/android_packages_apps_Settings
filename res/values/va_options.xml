@@ -99,4 +99,18 @@
     <string name="va130_letter">Fade in new letters</string>
     <string name="va130_blink">Fade cursor when blinking</string>
     <string name="va130_keys">Vibrate on volume button presses</string>
+    <string name="va131_alerts">Pop-up notifications</string>
+    <string name="va131_summary">Compact and Valky Island</string>
+    <string name="va131_style">Pop-up style</string>
+    <string name="va131_time">Duration · %1$d s</string>
+    <string name="va131_opacity">Opacity · %1$d%%</string>
+    <string name="va131_quiet">Hide pop-ups in full screen</string>
+    <string name="va131_example">Your message has arrived</string>
+    <string name="va131_now">now</string>
+    <string name="va131_replay">Tap to preview</string>
+    <string-array name="va131_modes">
+        <item>Card</item>
+        <item>Compact</item>
+        <item>Valky Island</item>
+    </string-array>
 </resources>

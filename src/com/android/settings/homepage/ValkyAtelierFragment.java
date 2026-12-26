@@ -1192,6 +1192,94 @@ public final class ValkyAtelierFragment extends Fragment {
                 : new org.json.JSONObject(json);
     }
 
+    private static final String ALERT = "valky_atelier_alert";
+
+    private void alertsPage(LinearLayout root) {
+        String[] modes = getResources().getStringArray(R.array.va131_modes);
+        int style = Math.max(0, Math.min(2, read(ALERT)));
+        int color = value(ALERT + "_color", 0xffadcaff) | 0xff000000;
+        int opacity = Math.max(55, Math.min(100, value(ALERT + "_opacity", 95)));
+        int secs = Math.max(2, Math.min(10, value(ALERT + "_time", 5)));
+        FrameLayout stage = new FrameLayout(requireContext());
+        stage.setBackground(shape(mDisc, 26));
+        stage.setClipToOutline(true);
+        ImageView wall = new ImageView(requireContext());
+        wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        wall.setImageResource(R.drawable.atelier_ember_dunes);
+        stage.addView(wall, MATCH_PARENT, MATCH_PARENT);
+        LinearLayout banner = stack(true);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(12), dp(7), dp(12), dp(7));
+        boolean island = style == 2;
+        GradientDrawable bg = shape(style == 0 ? mSurface
+                : android.graphics.Color.argb(opacity * 255 / 100, 12, 12, 18), 26);
+        if (style != 0) bg.setStroke(dp(1), color);
+        banner.setBackground(bg);
+        int iconSize = dp(island ? 26 : style == 1 ? 34 : 40);
+        ImageView icon = new ImageView(requireContext());
+        icon.setImageResource(android.R.drawable.ic_dialog_email);
+        icon.setImageTintList(ColorStateList.valueOf(0xff13131a));
+        icon.setBackground(shape(color, 24));
+        icon.setPadding(dp(4), dp(4), dp(4), dp(4));
+        banner.addView(icon, iconSize, iconSize);
+        LinearLayout labels = stack(false);
+        labels.setPadding(dp(8), 0, dp(4), 0);
+        TextView name = text("ValkyOS", 14, style == 0 ? ink() : android.graphics.Color.WHITE, true);
+        name.setSingleLine();
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(name);
+        if (!island) {
+            TextView msg = text(getString(R.string.va131_example), 13,
+                    style == 0 ? ink() : 0xffdfdfe8, false);
+            msg.setMaxLines(style == 0 ? 2 : 1);
+            msg.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labels.addView(msg);
+        }
+        banner.addView(labels, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        if (island) {
+            View lens = new View(requireContext());
+            lens.setBackground(shape(android.graphics.Color.BLACK, 15));
+            banner.addView(lens, dp(22), dp(22));
+        }
+        TextView now = text(getString(R.string.va131_now), 12, style == 0 ? ink() : android.graphics.Color.WHITE, false);
+        now.setGravity(Gravity.END);
+        banner.addView(now, new LinearLayout.LayoutParams(island ? 0 : WRAP_CONTENT,
+                WRAP_CONTENT, island ? 1 : 0));
+        if (island) banner.addView(new View(requireContext()), iconSize, 1);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
+        lp.topMargin = dp(island ? 12 : 30);
+        lp.leftMargin = lp.rightMargin = dp(island ? 28 : style == 1 ? 20 : 10);
+        banner.setMinimumHeight(dp(island ? 44 : style == 1 ? 58 : 80));
+        stage.addView(banner, lp);
+        stage.setMinimumHeight(dp(148));
+        TextView replay = text(getString(R.string.va131_replay), 13, android.graphics.Color.WHITE, true);
+        replay.setBackground(shape(0xb0000000, 16));
+        replay.setPadding(dp(10), dp(4), dp(10), dp(4));
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        foot.bottomMargin = dp(6);
+        stage.addView(replay, foot);
+        Runnable hide = () -> banner.animate().alpha(0f).setDuration(170).start();
+        stage.setOnClickListener(v -> {
+            banner.removeCallbacks(hide);
+            banner.animate().cancel();
+            banner.setTranslationY(-dp(24));
+            banner.setAlpha(0f);
+            banner.animate().translationY(0).alpha(1f).setDuration(200).start();
+            banner.postDelayed(hide, secs * 1000L);
+        });
+        append(root, stage);
+        section(root, R.string.va131_style);
+        chooseValue(root, ALERT, modes);
+        range(root, ALERT + "_time", R.string.va131_time, 2, 10, 5);
+        toggle(root, R.string.va131_quiet, read(ALERT + "_quiet") == 1,
+                checked -> save(ALERT + "_quiet", checked ? 1 : 0));
+        if (style != 0) {
+            range(root, ALERT + "_opacity", R.string.va131_opacity, 55, 100, 95);
+            palette(root, ALERT + "_color", false);
+        }
+    }
+
     private void effectsPage(LinearLayout root) {
         link(root, R.array.va_gestures, R.string.va_fp_style, FP_STYLE);
         link(root, R.array.va_sun, R.string.va_fingerprint, FP);
@@ -1220,6 +1308,7 @@ public final class ValkyAtelierFragment extends Fragment {
             case SLEEP -> transitionPage(root);
             case FONTS -> fontsPage(root);
             case VOLUME -> volumePage(root);
+            case ALERT -> alertsPage(root);
             case BAR -> barPage(root);
             case LOCK_PAGE -> wallpaperPage(root, true);
             case PAPER_PAGE -> wallpaperPage(root, false);
@@ -1754,6 +1843,9 @@ public final class ValkyAtelierFragment extends Fragment {
                 getString(R.string.at125_screen_sub), () -> choose(SLEEP, R.string.at125_screen)),
                 tile(R.array.va_data, R.string.at125_volume,
                 getString(R.string.at125_volume_sub), () -> choose(VOLUME, R.string.at125_volume)), compact);
+        root.addView(tile(R.array.va_apps, R.string.va131_alerts,
+                getString(R.string.va131_summary), () -> choose(ALERT, R.string.va131_alerts)),
+                MATCH_PARENT, WRAP_CONTENT);
         root.addView(tile(R.array.va_gestures, R.string.va_anim,
                 getString(UserHandle.myUserId() == 0 ? R.string.va_effects : R.string.va_secondary),
                 () -> choose(EFFECTS, R.string.va_anim)), MATCH_PARENT, WRAP_CONTENT);
