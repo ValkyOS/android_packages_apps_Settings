@@ -94,4 +94,9 @@
     <string name="prism_enable">Use Prism Pillars</string>
     <string name="prism_percent">Show percentage</string>
     <string name="prism_timeout">Auto-hide · %1$d s</string>
+    <string name="va130_typing">Typing</string>
+    <string name="va130_slide">Smooth cursor movement</string>
+    <string name="va130_letter">Fade in new letters</string>
+    <string name="va130_blink">Fade cursor when blinking</string>
+    <string name="va130_keys">Vibrate on volume button presses</string>
 </resources>

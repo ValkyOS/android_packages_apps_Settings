@@ -87,4 +87,9 @@
     <string name="prism_enable">Usar Prism Pillars</string>
     <string name="prism_percent">Mostrar porcentaje</string>
     <string name="prism_timeout">Ocultar después de %1$d s</string>
+    <string name="va130_typing">Escritura</string>
+    <string name="va130_slide">Deslizamiento del cursor</string>
+    <string name="va130_letter">Aparición gradual de letras</string>
+    <string name="va130_blink">Parpadeo suave del cursor</string>
+    <string name="va130_keys">Vibrar al pulsar los botones de volumen</string>
 </resources>

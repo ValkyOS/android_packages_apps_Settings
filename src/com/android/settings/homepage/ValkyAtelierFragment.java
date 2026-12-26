@@ -1125,6 +1125,8 @@ public final class ValkyAtelierFragment extends Fragment {
         section(root, R.string.at125_style);
         chooseValue(root, VOLUME, labels(R.string.va_original, R.string.at125_min,
                 R.string.at125_glass, R.string.atelier_title));
+        toggle(root, R.string.va130_keys, value("valky_volume_key_haptics", 1) != 0,
+                checked -> save("valky_volume_key_haptics", checked ? 1 : 0));
         toggle(root, R.string.at125_left, left, enabled -> {
             boolean ok = LineageSettings.Secure.putInt(requireContext().getContentResolver(),
                     LineageSettings.Secure.VOLUME_PANEL_ON_LEFT, enabled ? 1 : 0);
@@ -1201,6 +1203,13 @@ public final class ValkyAtelierFragment extends Fragment {
         } else {
             caption(root, R.string.va_boot_owner);
         }
+        section(root, R.string.va130_typing);
+        toggle(root, R.string.va130_slide, read("valky_cursor_slide") == 1,
+                checked -> save("valky_cursor_slide", checked ? 1 : 0));
+        toggle(root, R.string.va130_letter, read("valky_letter_fade") == 1,
+                checked -> save("valky_letter_fade", checked ? 1 : 0));
+        toggle(root, R.string.va130_blink, read("valky_cursor_fade") == 1,
+                checked -> save("valky_cursor_fade", checked ? 1 : 0));
     }
 
     // The page name comes from fragment arguments. Only these fixed keys may be written.
