@@ -254,6 +254,12 @@ fun ClockPickerScreen(
     val clockLayouts = remember { ClockUtils.CLOCK_LAYOUTS }
     var gallery by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val originalAlign = remember { Settings.Secure.getInt(context.contentResolver,
+        AtelierClock.ALIGN, 0).coerceIn(-1, 1) }
+    val originalDate = remember { Settings.Secure.getInt(context.contentResolver,
+        AtelierClock.DATE_PLACE, 0).coerceIn(0, 2) }
+    var align by rememberSaveable { mutableIntStateOf(originalAlign) }
+    var datePlace by rememberSaveable { mutableIntStateOf(originalDate) }
     val prefs = remember(context) { context.getSharedPreferences("atelier_clocks", 0) }
     var favorites by remember(prefs) {
         mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet().orEmpty())
@@ -307,7 +313,8 @@ fun ClockPickerScreen(
 
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val hasSelectionChange = selectedClock != initialClock ||
+    val hasSelectionChange = (selectedClock in 68..75 &&
+        (align != originalAlign || datePlace != originalDate)) || selectedClock != initialClock ||
         (selectedClock != 0 && offset != initialOffset) ||
         (selectedClock in 68..75 && parts != initialParts) ||
         selectedSize != initialSize ||
@@ -340,6 +347,8 @@ fun ClockPickerScreen(
                 span = { GridItemSpan(maxLineSpan) }
             ) {
                 ClockCustomizationCard(
+                    align = align, datePlace = datePlace,
+                    place = { a, d -> align = a; datePlace = d },
                     wallpaper = wallpaperBitmap,
                     offset = offset,
                     parts = parts,
@@ -400,6 +409,10 @@ fun ClockPickerScreen(
 
         ExtendedFloatingActionButton(
             onClick = {
+                if (selectedClock in 68..75) {
+                    Settings.Secure.putInt(context.contentResolver, AtelierClock.ALIGN, align)
+                    Settings.Secure.putInt(context.contentResolver, AtelierClock.DATE_PLACE, datePlace)
+                }
                 if (selectedClock in 68..75 && parts != initialParts) {
                     Settings.Secure.putStringForUser(context.contentResolver,
                         AtelierClock.COLORS, parts, UserHandle.USER_CURRENT)
@@ -469,6 +482,7 @@ private fun PartSelector(parts: String, fallback: Int, change: (String) -> Unit)
 
 @Composable
 private fun ClockStage(
+    align: Int, datePlace: Int, resize: (Int) -> Unit,
     id: Int, wallpaper: ImageBitmap?, size: Int, mode: String, custom: Int,
     parts: String, offset: Int, setOffset: (Int) -> Unit
 ) {
@@ -485,10 +499,14 @@ private fun ClockStage(
             wallpaper?.let {
                 Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            androidx.compose.runtime.key(id) {
+            androidx.compose.runtime.key(id, align, datePlace) {
                 AndroidView(factory = { ctx ->
                     ClockStageView(ctx).apply {
                         LayoutInflater.from(ctx).inflate(ClockUtils.CLOCK_LAYOUTS[id], this, true)
+                        if (id in 68..75) {
+                            horizontal = align
+                            AtelierClock.arrange(getChildAt(0), align, datePlace, id)
+                        }
                         captureOriginalTextColors(this, original)
                     }
                 }, update = { host ->
@@ -499,6 +517,7 @@ private fun ClockStage(
                         applyPreviewTextColor(host, original,
                             if (id in ClockUtils.NO_COLOR_CLOCKS) null else tint)
                     }
+                    host.resize = resize
                     host.zoom = size / 100f
                     host.compact = compact
                     host.offset = offset
@@ -518,7 +537,7 @@ private fun ClockStage(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
         .horizontalScroll(rememberScrollState())) {
         Text(stringResource(R.string.v124_position, offset), style = MaterialTheme.typography.labelLarge)
-        TextButton(onClick = { setOffset(15) }) { Text(stringResource(R.string.v124_reset)) }
+        TextButton(onClick = { setOffset(15); resize(100) }) { Text(stringResource(R.string.v124_reset)) }
     }
     Slider(value = offset.toFloat(), onValueChange = { setOffset(it.roundToInt()) },
         valueRange = 0f..60f, enabled = !compact)
@@ -526,6 +545,50 @@ private fun ClockStage(
 
 // Measure at phone width before scaling. Small previews must not wrap the clock text.
 private class ClockStageView(context: android.content.Context) : FrameLayout(context) {
+    var horizontal = 0
+    var resize: (Int) -> Unit = {}
+    private var start = 0f
+    private var originalZoom = 1f
+    private var resizing = false
+    private val handle = android.graphics.Paint().apply { color = AndroidColor.WHITE }
+    override fun dispatchDraw(canvas: android.graphics.Canvas) {
+        super.dispatchDraw(canvas)
+        for (x in listOf(16 * dp, width - 16 * dp)) {
+            for (y in listOf(16 * dp, height - 16 * dp)) {
+                handle.color = 0x88000000.toInt()
+                canvas.drawCircle(x,y,7 * dp,handle)
+                handle.color = AndroidColor.WHITE
+                canvas.drawCircle(x,y,4 * dp,handle)
+            }
+        }
+    }
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
+        val x = kotlin.math.abs(e.x - width / 2f)
+        val y = kotlin.math.abs(e.y - height / 2f)
+        val radius = kotlin.math.sqrt(x*x + y*y)
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                resizing = x >= width/2f - 40*dp && y >= height/2f - 40*dp
+                if (resizing) {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    start = radius
+                    originalZoom = zoom
+                }
+            }
+            android.view.MotionEvent.ACTION_MOVE -> if (resizing) {
+                val n = (originalZoom * 100 + (radius - start) / dp).roundToInt()
+                val snap = listOf(84,92,100,112,125).firstOrNull { kotlin.math.abs(n-it) <= 2 }
+                resize((snap ?: n).coerceIn(50,150))
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                if (resizing) {
+                    resizing = false
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    return true
+                }
+        }
+        return resizing || super.dispatchTouchEvent(e)
+    }
     var zoom = 1f
     var offset = 15
     var compact = false
@@ -549,6 +612,9 @@ private class ClockStageView(context: android.content.Context) : FrameLayout(con
         val fit = minOf(width.toFloat() / w, height / (400 * dp),
             height / (top + h * safeZoom * factor + 8 * dp))
         face.layout(0, 0, w, h)
+        if (face is AtelierClock) face.previewScale = safeZoom
+        if (face is android.widget.LinearLayout && horizontal != 0)
+            AtelierClock.fitText(face, safeZoom, horizontal)
         face.pivotX = 0f
         face.pivotY = 0f
         face.scaleX = fit * safeZoom * factor
@@ -560,6 +626,7 @@ private class ClockStageView(context: android.content.Context) : FrameLayout(con
 
 @Composable
 private fun ClockCustomizationCard(
+    align: Int, datePlace: Int, place: (Int, Int) -> Unit,
     wallpaper: ImageBitmap?,
     offset: Int,
     parts: String,
@@ -589,8 +656,34 @@ private fun ClockCustomizationCard(
             )
 
             if (selectedClock != 0) {
-                ClockStage(selectedClock, wallpaper, clockSize, colorMode, customColor,
+                ClockStage(align, datePlace, onClockSizeChange, selectedClock, wallpaper, clockSize, colorMode, customColor,
                     parts, offset, onOffsetChange)
+                if (selectedClock in 68..75) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(R.string.va136_left, R.string.va136_center, R.string.va136_right)
+                            .forEachIndexed { i, title ->
+                                ColorModeChip(align == i - 1, stringResource(title)) {
+                                    place(i - 1, datePlace)
+                                }
+                            }
+                    }
+                    if (selectedClock in listOf(68,69,71,73,74)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(R.string.va136_defaultdate, R.string.va136_above, R.string.va136_below)
+                                .forEachIndexed { i, title ->
+                                    ColorModeChip(datePlace == i, stringResource(title)) { place(align, i) }
+                                }
+                        }
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (n in listOf(84, 92, 100, 112, 125)) {
+                        ColorModeChip(clockSize == n, "$n%") { onClockSizeChange(n) }
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
@@ -612,6 +705,11 @@ private fun ClockCustomizationCard(
                     selected = colorMode == ClockUtils.COLOR_MODE_ACCENT,
                     text = stringResource(R.string.valkyos_clock_color_accent),
                     onClick = { onColorModeChange(ClockUtils.COLOR_MODE_ACCENT) }
+                )
+                ColorModeChip(
+                    selected = colorMode == "wallpaper",
+                    text = stringResource(R.string.va136_paper),
+                    onClick = { onColorModeChange("wallpaper") }
                 )
                 ColorModeChip(
                     selected = colorMode == ClockUtils.COLOR_MODE_CUSTOM,
@@ -690,7 +788,7 @@ private fun ClockCustomizationCard(
                 },
                 valueRange = ClockUtils.MIN_CLOCK_SIZE.toFloat()..
                     ClockUtils.MAX_CLOCK_SIZE.toFloat(),
-                steps = 19
+                steps = 0
             )
         }
     }
@@ -966,6 +1064,7 @@ private fun resolvePreviewClockColor(
         val id = context.resources.getIdentifier("system_accent1_100", "color", "android")
         if (id != 0) context.getColor(id) else AndroidColor.WHITE
     }
+    "wallpaper" -> AtelierClock.wallColor(context)
     ClockUtils.COLOR_MODE_CUSTOM -> customColor
     else -> AndroidColor.WHITE
 }

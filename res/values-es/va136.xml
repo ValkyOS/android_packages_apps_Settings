@@ -1,0 +1,33 @@
+<resources>
+    <string name="va136_colors">Colores del sistema</string>
+    <string name="va136_preview">Vista previa en vivo</string>
+    <string name="va136_paper">Del fondo de pantalla</string>
+    <string name="va136_neutral">Neutro</string>
+    <string name="va136_soft">Suave</string>
+    <string name="va136_bright">Brillante</string>
+    <string name="va136_bold">Intenso</string>
+    <string name="va136_sound">Sonido y vibración</string>
+    <string name="va136_charge">Conexión del cargador</string>
+    <string name="va136_chime">Sonido de carga</string>
+    <string name="va136_buzz">Vibración de carga</string>
+    <string name="va136_unlock">Vibrar al desbloquear con huella</string>
+    <string name="va136_touch">Intensidad táctil</string>
+    <string name="va136_low">Baja</string>
+    <string name="va136_high">Alta</string>
+    <string name="va136_left">Izquierda</string>
+    <string name="va136_center">Centro</string>
+    <string name="va136_right">Derecha</string>
+    <string name="va136_defaultdate">Fecha original</string>
+    <string name="va136_above">Fecha arriba</string>
+    <string name="va136_below">Fecha abajo</string>
+    <string name="va136_ok">Listo</string>
+    <string name="va136_failed">No se pudo completar la acción. Revisá el perfil o archivo.</string>
+    <string name="va136_profiles">Perfiles visuales</string>
+    <string name="va136_save">Guardar estilo actual</string>
+    <string name="va136_name">Nombre del nuevo perfil</string>
+    <string name="va136_import">Importar perfil</string>
+    <string name="va136_export">Exportar</string>
+    <string name="va136_delete">Eliminar</string>
+    <string name="va136_reset">Restablecer estilo visual</string>
+    <string name="va136_confirm">¿Restablecer los ajustes visuales y los colores del sistema? Se conservarán los perfiles guardados.</string>
+</resources>

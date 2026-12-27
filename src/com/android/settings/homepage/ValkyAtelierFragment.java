@@ -147,6 +147,7 @@ public final class ValkyAtelierFragment extends Fragment {
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("atelier_draft", mDraft);
+        out.putString("va136_export", exportData);
     }
 
     private void choose(String key, int title) {
@@ -1819,9 +1820,282 @@ public final class ValkyAtelierFragment extends Fragment {
     }
 
     // The page name comes from fragment arguments. Only these fixed keys may be written.
+    private TextView studioButton(String label, Runnable action) {
+        TextView b = text(label, 14, ink(), true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(8), dp(6), dp(8), dp(6));
+        b.setMinHeight(dp(48));
+        b.setBackground(shape(mDisc, 24));
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    private void systemColors(LinearLayout root) {
+        Context c = requireContext();
+        int[] draft = StudioProfiles.currentPalette(c);
+        section(root, R.string.va136_preview);
+        LinearLayout sample = stack(false);
+        sample.setPadding(dp(16), dp(16), dp(16), dp(16));
+        append(root, sample);
+        TextView title = text("", 18, ink(), true);
+        sample.addView(title);
+        LinearLayout tiles = stack(true);
+        tiles.setPadding(0, dp(12), 0, dp(12));
+        sample.addView(tiles);
+        TextView wifi = studioButton("Wi-Fi", () -> {});
+        TextView bt = studioButton("Bluetooth", () -> {});
+        wifi.setClickable(false);
+        bt.setClickable(false);
+        tiles.addView(wifi, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1);
+        lp.setMarginStart(dp(8));
+        tiles.addView(bt, lp);
+        android.widget.Switch example = new android.widget.Switch(c);
+        example.setText(R.string.atelier_dark);
+        example.setTextColor(ink());
+        example.setChecked(true);
+        example.setClickable(false);
+        example.setFocusable(false);
+        sample.addView(example, MATCH_PARENT, WRAP_CONTENT);
+        LinearLayout palette = stack(false);
+        palette.setPadding(dp(12), dp(10), dp(12), dp(12));
+        palette.setBackground(shape(mSurface, 24));
+        append(root, palette);
+        android.widget.SeekBar slider = new android.widget.SeekBar(c);
+        slider.setContentDescription(getString(R.string.va136_colors));
+        slider.setMax(360);
+        slider.setProgress(draft[0]);
+        slider.setSplitTrack(false);
+        GradientDrawable spectrum = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED});
+        spectrum.setCornerRadius(dp(16));
+        slider.setProgressTintList(null);
+        slider.setProgressDrawable(spectrum);
+        palette.addView(slider, MATCH_PARENT, dp(54));
+        String[] names = labels(R.string.va136_neutral, R.string.va136_soft,
+                R.string.va136_bright, R.string.va136_bold);
+        TextView[] chips = new TextView[4];
+        TextView auto = studioButton(getString(R.string.va136_paper), () -> {});
+        palette.addView(auto, MATCH_PARENT, WRAP_CONTENT);
+        Runnable paint = () -> {
+            int color = draft[1] < 0 ? StudioProfiles.wall(c)
+                    : StudioProfiles.seed(draft[0], draft[1]);
+            title.setText(draft[1] < 0 ? getString(R.string.va136_paper)
+                    : String.format(java.util.Locale.ROOT, "%d°   #%06X", draft[0], color & 0xffffff));
+            title.setTextColor(ink());
+            sample.setBackground(shape(androidx.core.graphics.ColorUtils.blendARGB(mSurface, color, .13f), 26));
+            wifi.setBackground(shape(color, 26));
+            wifi.setTextColor(Color.luminance(color) > .18f ? Color.BLACK : Color.WHITE);
+            example.setThumbTintList(ColorStateList.valueOf(color));
+            example.setTrackTintList(ColorStateList.valueOf(mDisc));
+            slider.setThumbTintList(ColorStateList.valueOf(color));
+            auto.setSelected(draft[1] < 0);
+            auto.setText((draft[1] < 0 ? "✓  " : "") + getString(R.string.va136_paper));
+            for (int i = 0; i < 4; ++i) {
+                boolean on = i == draft[1];
+                int seed = StudioProfiles.seed(draft[0], i);
+                chips[i].setSelected(on);
+                chips[i].setTextColor(on ? (Color.luminance(seed) > .18f ? Color.BLACK : Color.WHITE) : ink());
+                GradientDrawable g = shape(on ? seed : mSurface, 22);
+                g.setStroke(dp(2), seed);
+                chips[i].setBackground(g);
+            }
+        };
+        int columns = getResources().getConfiguration().screenWidthDp < 400
+                || getResources().getConfiguration().fontScale > 1.1f ? 2 : 4;
+        LinearLayout line = null;
+        for (int i = 0; i < 4; i++) {
+            if (i % columns == 0) {
+                line = stack(true);
+                palette.addView(line, MATCH_PARENT, WRAP_CONTENT);
+            }
+            final int n = i;
+            chips[i] = studioButton(names[i], () -> { draft[1] = n; paint.run(); });
+            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1);
+            cell.setMargins(dp(3), dp(6), dp(3), 0);
+            line.addView(chips[i], cell);
+        }
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar s, int progress, boolean byUser) {
+                if (!byUser) return;
+                draft[0] = progress;
+                if (draft[1] < 0) draft[1] = 2;
+                paint.run();
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar s) {}
+            public void onStopTrackingTouch(android.widget.SeekBar s) {}
+        });
+        auto.setOnClickListener(v -> { draft[1] = -1; paint.run(); });
+        paint.run();
+        append(root, studioButton(getString(R.string.apply), () ->
+                studioResult(StudioProfiles.palette(c, draft[0], draft[1]))));
+    }
+
+    private void studioResult(boolean ok) {
+        if (isAdded()) Toast.makeText(requireContext(), ok ? R.string.va136_ok
+                : R.string.va136_failed, Toast.LENGTH_SHORT).show();
+    }
+
+    private void haptics(LinearLayout root) {
+        Context c = requireContext();
+        android.os.Vibrator motor = c.getSystemService(android.os.Vibrator.class);
+        boolean available = motor != null && motor.hasVibrator();
+        section(root, R.string.va136_charge);
+        boolean sound = value(Settings.Secure.CHARGING_SOUNDS_ENABLED, 1) != 0;
+        boolean separate = read("va136_independent_charge") != 0;
+        boolean buzz = value(Settings.Secure.CHARGING_VIBRATION_ENABLED, 1) != 0 && (sound || separate);
+        toggle(root, R.string.va136_chime, sound, on -> {
+            if (available && !separate && (!save(Settings.Secure.CHARGING_VIBRATION_ENABLED,
+                    value(Settings.Secure.CHARGING_VIBRATION_ENABLED, 1) != 0 && sound ? 1 : 0)
+                    || !save("va136_independent_charge", 1))) return false;
+            boolean ok = save(Settings.Secure.CHARGING_SOUNDS_ENABLED, on ? 1 : 0);
+            redraw();
+            return ok;
+        });
+        if (!available) return;
+        toggle(root, R.string.va136_buzz, buzz, on -> {
+            boolean ok = save(Settings.Secure.CHARGING_VIBRATION_ENABLED, on ? 1 : 0)
+                    && save("va136_independent_charge", 1);
+            redraw();
+            return ok;
+        });
+        if (c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_FINGERPRINT)) {
+            section(root, R.string.atelier_lock);
+            toggle(root, R.string.va136_unlock, read("va135_fp_silent") == 0,
+                    on -> save("va135_fp_silent", on ? 0 : 1));
+        }
+        int max = Math.min(3, getResources().getInteger(R.integer.config_vibration_supported_intensity_levels));
+        if (max < 1) return;
+        section(root, R.string.va136_touch);
+        android.content.ContentResolver cr = c.getContentResolver();
+        int fallback = motor.getDefaultVibrationIntensity(android.os.VibrationAttributes.USAGE_TOUCH);
+        int current = Settings.System.getInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0
+                ? 0 : Settings.System.getInt(cr, Settings.System.HAPTIC_FEEDBACK_INTENSITY, fallback);
+        String[] levels = max == 1 ? labels(R.string.atelier_off, R.string.atelier_on)
+                : max == 2 ? labels(R.string.atelier_off, R.string.va136_low, R.string.va136_high)
+                : labels(R.string.atelier_off, R.string.va136_low, R.string.at125_medium, R.string.va136_high);
+        radioList(root, levels, Math.min(max, current), n -> {
+            int selected = max == 1 && n != 0 ? Math.max(1, fallback) : n;
+            boolean ok = Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_INTENSITY, selected)
+                    && Settings.System.putInt(cr, Settings.System.HARDWARE_HAPTIC_FEEDBACK_INTENSITY,
+                            selected == 0 ? fallback : selected)
+                    && Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, selected == 0 ? 0 : 1);
+            if (!ok) unavailable();
+            else if (selected != 0) root.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            redraw();
+        });
+    }
+
+    private String exportData;
+    private final androidx.activity.result.ActivityResultLauncher<String> exportStyle =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
+                    .CreateDocument("application/json"), uri -> {
+                String json = exportData;
+                exportData = null;
+                if (uri == null) return;
+                if (json == null || !"content".equals(uri.getScheme())) { studioResult(false); return; }
+                Context c = requireContext().getApplicationContext();
+                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                    try (java.io.OutputStream out = c.getContentResolver().openOutputStream(uri, "wt")) {
+                        out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    } catch (Exception e) {
+                        c.getMainExecutor().execute(() -> studioResult(false));
+                        return;
+                    }
+                    c.getMainExecutor().execute(() -> studioResult(true));
+                });
+            });
+
+    private final androidx.activity.result.ActivityResultLauncher<String[]> importStyle =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
+                    .OpenDocument(), uri -> {
+                if (uri == null) return;
+                if (!"content".equals(uri.getScheme())) { studioResult(false); return; }
+                Context c = requireContext().getApplicationContext();
+                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                    try (java.io.InputStream in = c.getContentResolver().openInputStream(uri)) {
+                        byte[] bytes = in.readNBytes(16385);
+                        if (bytes.length > 16384) throw new java.io.IOException();
+                        String json = StudioProfiles.checked(new String(bytes,
+                                java.nio.charset.StandardCharsets.UTF_8)).toString();
+                        c.getMainExecutor().execute(() -> {
+                            if (isAdded() && getView() != null) nameStyle(json);
+                        });
+                    } catch (Exception e) {
+                        c.getMainExecutor().execute(() -> studioResult(false));
+                    }
+                });
+            });
+
+    private android.content.SharedPreferences styles() {
+        return requireContext().getSharedPreferences("atelier_visual_v1", Context.MODE_PRIVATE);
+    }
+
+    private void nameStyle(String json) {
+        android.widget.EditText input = new android.widget.EditText(requireContext());
+        input.setHint(R.string.va136_name);
+        input.setSingleLine();
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(36)});
+        new android.app.AlertDialog.Builder(requireContext()).setTitle(R.string.va136_profiles)
+                .setView(input).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d,w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty() || styles().contains(name)) { studioResult(false); return; }
+                    styles().edit().putString(name, json).apply();
+                    redraw();
+                }).show();
+    }
+
+    private void visualProfiles(LinearLayout root) {
+        section(root, R.string.va136_profiles);
+        append(root, studioButton(getString(R.string.va136_save), () -> {
+            try {
+                nameStyle(StudioProfiles.checked(StudioProfiles.snapshot(requireContext()).toString()).toString());
+            } catch (Exception e) { studioResult(false); }
+        }));
+        append(root, studioButton(getString(R.string.va136_import), () ->
+                importStyle.launch(new String[]{"application/json", "text/plain"})));
+        for (String name : new java.util.TreeSet<>(styles().getAll().keySet())) {
+            String json = styles().getString(name, "");
+            LinearLayout card = stack(false);
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setBackground(shape(mSurface, 24));
+            append(root, card);
+            card.addView(text(name, 17, ink(), true));
+            TextView apply = studioButton(getString(R.string.apply), () ->
+                    studioResult(StudioProfiles.apply(requireContext(), json)));
+            apply.setBackground(shape(mAccent, 24));
+            apply.setTextColor(Color.luminance(mAccent) > .18f ? Color.BLACK : Color.WHITE);
+            card.addView(apply, MATCH_PARENT, WRAP_CONTENT);
+            LinearLayout actions = stack(true);
+            card.addView(actions);
+            actions.addView(studioButton(getString(R.string.va136_export), () -> {
+                exportData = json;
+                exportStyle.launch("Valky-Atelier.json");
+            }), new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+            actions.addView(studioButton(getString(R.string.va136_delete), () ->
+                    new android.app.AlertDialog.Builder(requireContext()).setTitle(R.string.va136_delete)
+                            .setMessage(name).setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(android.R.string.ok, (d,w) -> {
+                                styles().edit().remove(name).apply();
+                                redraw();
+                            }).show()), new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        }
+        append(root, studioButton(getString(R.string.va136_reset), () ->
+                new android.app.AlertDialog.Builder(requireContext()).setMessage(R.string.va136_confirm)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok, (d,w) -> studioResult(
+                                StudioProfiles.apply(requireContext(),
+                                        "{\"version\":1,\"style\":{},\"hue\":220,\"intensity\":-1}")))
+                        .show()));
+    }
+
     private boolean renderPage(LinearLayout root) {
         if (mPage == null) return false;
         switch (mPage) {
+            case "va136_colors" -> systemColors(root);
+            case "va136_sound" -> haptics(root);
+            case "va136_profiles" -> visualProfiles(root);
             case "va135_center" -> panel135(root);
             case "va135_player" -> player135(root);
             case "va135_gestures" -> gestures135(root);
@@ -2298,6 +2572,7 @@ public final class ValkyAtelierFragment extends Fragment {
         scroll.setId(R.id.atelier_scroll);
         mPage = getArguments() == null ? null : getArguments().getString(PAGE);
         mDraft = state == null ? -1 : state.getInt("atelier_draft", -1);
+        if (state != null) exportData = state.getString("va136_export");
         mResumedOnce = false;
         populate(scroll);
         return scroll;
@@ -2346,6 +2621,10 @@ public final class ValkyAtelierFragment extends Fragment {
                 picker.getTitle(), () -> choose(PAPER_PAGE, R.string.atelier_wallpaper));
         pair(root, mWallpaper, tile(R.array.va_refresh, R.string.atelier_clock, "",
                 () -> launch(c, ClockPickerFragment.class, R.string.atelier_clock)), compact);
+        pair(root, tile(R.array.va_sun, R.string.va136_colors, "",
+                () -> choose("va136_colors", R.string.va136_colors)),
+                tile(R.array.va_data, R.string.va136_sound, "",
+                () -> choose("va136_sound", R.string.va136_sound)), compact);
         pair(root, choiceTile(R.array.va_sun, R.string.va_theme, THEME),
                 choiceTile(R.array.va_apps, R.string.va_icons, PACK), compact);
         Intent status = new Intent("org.lineageos.lineageparts.STATUS_BAR_SETTINGS")
@@ -2373,6 +2652,8 @@ public final class ValkyAtelierFragment extends Fragment {
                 getString(R.string.va135_gestures_sub), () -> choose("va135_gestures", R.string.va135_gestures)),
                 tile(R.array.va_data, R.string.va135_player, getString(R.string.va135_player_sub),
                 () -> choose("va135_player", R.string.va135_player)), compact);
+        append(root, tile(R.array.va_apps, R.string.va136_profiles, "",
+                () -> choose("va136_profiles", R.string.va136_profiles)));
         root.addView(tile(R.array.va_gestures, R.string.va_anim,
                 getString(UserHandle.myUserId() == 0 ? R.string.va_effects : R.string.va_secondary),
                 () -> choose(EFFECTS, R.string.va_anim)), MATCH_PARENT, WRAP_CONTENT);

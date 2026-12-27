@@ -1,0 +1,33 @@
+<resources>
+    <string name="va136_colors">System colors</string>
+    <string name="va136_preview">Live preview</string>
+    <string name="va136_paper">From wallpaper</string>
+    <string name="va136_neutral">Neutral</string>
+    <string name="va136_soft">Soft</string>
+    <string name="va136_bright">Bright</string>
+    <string name="va136_bold">Bold</string>
+    <string name="va136_sound">Sound and haptics</string>
+    <string name="va136_charge">Connecting power</string>
+    <string name="va136_chime">Charging sound</string>
+    <string name="va136_buzz">Charging vibration</string>
+    <string name="va136_unlock">Vibrate on fingerprint unlock</string>
+    <string name="va136_touch">Touch intensity</string>
+    <string name="va136_low">Low</string>
+    <string name="va136_high">High</string>
+    <string name="va136_left">Left</string>
+    <string name="va136_center">Center</string>
+    <string name="va136_right">Right</string>
+    <string name="va136_defaultdate">Original date</string>
+    <string name="va136_above">Date above</string>
+    <string name="va136_below">Date below</string>
+    <string name="va136_ok">Done</string>
+    <string name="va136_failed">Could not complete the action. Check the profile or file.</string>
+    <string name="va136_profiles">Visual profiles</string>
+    <string name="va136_save">Save current style</string>
+    <string name="va136_name">New profile name</string>
+    <string name="va136_import">Import profile</string>
+    <string name="va136_export">Export</string>
+    <string name="va136_delete">Delete</string>
+    <string name="va136_reset">Reset visual style</string>
+    <string name="va136_confirm">Reset visual settings and system colors? Saved profiles will be kept.</string>
+</resources>
