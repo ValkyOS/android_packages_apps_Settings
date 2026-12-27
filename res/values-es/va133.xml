@@ -1,0 +1,10 @@
+<resources>
+    <string name="va133_title">Control de brillo</string>
+    <string name="va133_sub">Estilos Prism y porcentaje</string>
+    <string name="va133_link">Vincular estilos de brillo y volumen</string>
+    <string name="va133_enable">Usar Prism para el brillo</string>
+    <string name="va133_percent">Mostrar porcentaje en Prism</string>
+    <string name="va133_shared">Diseño compartido</string>
+    <string name="va133_glow">Resplandor de la cápsula</string>
+    <string name="va133_width">Ancho de la cápsula · %1$d%%</string>
+</resources>

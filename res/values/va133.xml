@@ -1,0 +1,10 @@
+<resources>
+    <string name="va133_title">Brightness control</string>
+    <string name="va133_sub">Prism styles and percentage</string>
+    <string name="va133_link">Link brightness and volume styles</string>
+    <string name="va133_enable">Use Prism for brightness</string>
+    <string name="va133_percent">Show percentage in Prism</string>
+    <string name="va133_shared">Shared style</string>
+    <string name="va133_glow">Capsule glow</string>
+    <string name="va133_width">Capsule width · %1$d%%</string>
+</resources>
