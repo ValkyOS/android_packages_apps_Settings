@@ -555,6 +555,11 @@ public final class ValkyAtelierFragment extends Fragment {
             caption(root, R.string.va_battery_shape);
             lineageOptions(root, style, labels(R.string.va_horizontal, R.string.va_circle,
                     R.string.va_dotted, R.string.va_text), new int[]{0, 1, 3, 2});
+            if (LineageSettings.System.getInt(cr, style, 0) == 0) {
+                section(root, R.string.va135_cell);
+                chooseValue(root, "va135_cell", labels(R.string.va_original,
+                        R.string.va135_shell, R.string.va135_capsule));
+            }
             if (LineageSettings.System.getInt(cr, style, 0) != 2) {
                 caption(root, R.string.va_percentage);
                 lineageOptions(root, LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
@@ -562,6 +567,8 @@ public final class ValkyAtelierFragment extends Fragment {
                         new int[]{0, 1, 2});
             }
         }
+        toggle(root, R.string.va135_count, read("va135_count") == 1,
+                on -> save("va135_count", on ? 1 : 0));
         Intent icons = new Intent("com.android.settings.action.STATUS_BAR_TUNER").setPackage("com.android.systemui");
         if (icons.resolveActivity(c.getPackageManager()) != null) {
             shortcut(root, R.array.va_apps, R.string.va_system_icons, () -> openActivity(icons));
@@ -736,7 +743,265 @@ public final class ValkyAtelierFragment extends Fragment {
         append(root, panel);
     }
 
+    private void panel135(LinearLayout root) {
+        LinearLayout demo = stack(false);
+        demo.setPadding(dp(12), dp(12), dp(12), dp(12));
+        demo.setBackground(shape(androidx.core.graphics.ColorUtils.setAlphaComponent(
+                mDisc, Math.max(75, Math.min(100, value("va135_opacity", 100))) * 255 / 100), 26));
+        int cols = read("va135_cols") == 2 ? 5 : 4;
+        int radius = switch (read("va135_shape")) {
+            case 1 -> 32;
+            case 2 -> 18;
+            case 3 -> 9;
+            default -> 15;
+        };
+        int tint = androidx.core.graphics.ColorUtils.blendARGB(mSurface, mAccent,
+                value("va135_intensity", 100) / 100f);
+        int[] icons = {R.array.va_data, R.array.va_apps, R.array.va_sun,
+                R.array.va_system, R.array.va_gestures};
+        for (int r = 0; r < 2; r++) {
+            LinearLayout line = stack(true);
+            demo.addView(line, MATCH_PARENT, dp(56));
+            for (int i = 0; i < cols; i++) {
+                ImageView b = new ImageView(requireContext());
+                b.setImageResource(icon(icons[(i + 2*r) % icons.length]));
+                b.setPadding(dp(11), dp(11), dp(11), dp(11));
+                b.setContentDescription(getString(R.string.va135_demo) + " " + (1 + i + r*cols));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                line.addView(b, lp);
+                b.setSelected((i + r) % 3 != 0);
+                View.OnClickListener flip = v -> {
+                    b.setSelected(!b.isSelected());
+                    b.setBackground(shape(b.isSelected() ? tint : mSurface, radius));
+                    b.setColorFilter(b.isSelected() ? contrast135(tint) : ink());
+                };
+                flip.onClick(b);
+                b.setOnClickListener(flip);
+            }
+        }
+        append(root, demo);
+        section(root, R.string.va135_shape);
+        chooseValue(root, "va135_shape", labels(R.string.va_original, R.string.va135_round,
+                R.string.va135_squircle, R.string.va135_soft));
+        section(root, R.string.va135_columns);
+        chooseValue(root, "va135_cols", new String[]{getString(R.string.va_original), "4", "5"});
+        range(root, "va135_intensity", R.string.va135_intensity, 60, 100, 100);
+        range(root, "va135_opacity", R.string.va135_opacity, 75, 100, 100);
+        toggle(root, R.string.va135_haptic, read("va135_mute") == 0,
+                on -> save("va135_mute", on ? 0 : 1));
+    }
+
+    private int contrast135(int c) {
+        return androidx.core.graphics.ColorUtils.calculateLuminance(c) > .18 ? Color.BLACK : Color.WHITE;
+    }
+
+    private void player135(LinearLayout root) {
+        int style = read("va135_player");
+        String[] names = labels(R.string.va_original, R.string.va135_album,
+                R.string.va135_wave, R.string.at125_min, R.string.va135_pill);
+        LinearLayout card = stack(false);
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{style == 3 ? 0xff242430 : androidx.core.graphics.ColorUtils.blendARGB(
+                        0xff131322, mAccent, .44f), 0xff171625});
+        bg.setCornerRadius(dp(style == 4 ? 42 : 24));
+        card.setBackground(bg);
+        LinearLayout line = stack(true);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView note = text("♫", 22, Color.WHITE, true);
+        note.setGravity(Gravity.CENTER);
+        note.setBackground(shape(0x33ffffff, 14));
+        line.addView(note, dp(42), dp(42));
+        TextView title = text("Valky Atelier", 16, Color.WHITE, true);
+        title.setPadding(dp(12), 0, 0, 0);
+        line.addView(title, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        TextView play = text("▶", 20, Color.WHITE, true);
+        play.setGravity(Gravity.CENTER);
+        play.setContentDescription(getString(R.string.va135_play));
+        line.addView(play, dp(48), dp(48));
+        card.addView(line, MATCH_PARENT, WRAP_CONTENT);
+        View wave = new View(requireContext()) {
+            final android.graphics.Paint pen = new android.graphics.Paint(1);
+            final android.graphics.Path path = new android.graphics.Path();
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float y = getHeight()/2f;
+                pen.setStrokeWidth(dp(3));
+                pen.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                pen.setColor(0x55ffffff);
+                c.drawLine(0, y, getWidth(), y, pen);
+                pen.setColor(Color.WHITE);
+                pen.setStyle(android.graphics.Paint.Style.STROKE);
+                path.rewind();
+                float phase = isSelected() ? android.os.SystemClock.uptimeMillis()/115f : 0;
+                path.moveTo(0,y);
+                for (int i=0; i<getWidth()*.6f; i+=2) {
+                    float h = style == 2 || style == 0 ? dp(style == 2 ? 5 : 3) : 0;
+                    path.lineTo(i, y + h*(float)Math.sin(i*6.28/dp(26) - phase));
+                }
+                c.drawPath(path, pen);
+                if (isSelected() && (style == 2 || style == 0)) postInvalidateOnAnimation();
+            }
+        };
+        if (read("va135_noseek") == 0 && style != 4) card.addView(wave, MATCH_PARENT, dp(32));
+        play.setOnClickListener(v -> {
+            wave.setSelected(!wave.isSelected());
+            play.setText(wave.isSelected() ? "Ⅱ" : "▶");
+            wave.invalidate();
+        });
+        append(root, card);
+        chooseValue(root, "va135_player", names);
+        if (style != 4) toggle(root, R.string.va135_seek, read("va135_noseek") == 0,
+                on -> {
+                    if (!save("va135_noseek", on ? 0 : 1)) return false;
+                    redraw();
+                    return true;
+                });
+    }
+
+    private void gestureCard(LinearLayout root, int kind) {
+        boolean back = kind == 1;
+        String clock = android.text.format.DateFormat.getTimeFormat(requireContext())
+                .format(new java.util.Date());
+        View sample = new View(requireContext()) {
+            final android.graphics.Paint paint = new android.graphics.Paint(1);
+            final android.animation.ValueAnimator motion = android.animation.ValueAnimator.ofFloat(0,1);
+            {
+                setBackground(shape(mDisc,24));
+                setContentDescription(getString(kind == 2 ? R.string.va135_power : kind == 3 ? R.string.va135_music : back ? R.string.va135_back : R.string.va135_three));
+                motion.setDuration(1450);
+                motion.addUpdateListener(a -> invalidate());
+                setOnClickListener(v -> motion.start());
+            }
+            @Override protected void onDetachedFromWindow() {
+                motion.cancel();
+                super.onDetachedFromWindow();
+            }
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float x = getWidth()/2f, y = getHeight()/2f;
+                float t = motion.isRunning() ? (float) motion.getAnimatedValue() : .46f;
+                paint.setColor(mSurface);
+                c.drawRoundRect(x-dp(41),y-dp(74),x+dp(41),y+dp(74),dp(16),dp(16),paint);
+                paint.setColor(mAccent);
+                if (back) {
+                    c.drawCircle(x-dp(24), y-dp(55),dp(8),paint);
+                    c.drawCircle(x-dp(24), y-dp(36),dp(8),paint);
+                    float r = t*2 % 1;
+                    c.drawCircle(x,y,dp(8),paint);
+                    paint.setAlpha((int)((1-r)*190));
+                    c.drawCircle(x,y,dp(9)+dp(24)*r,paint);
+                } else if (kind >= 2) {
+                    float line = y - dp(kind == 2 ? 3 : 31);
+                    c.drawRoundRect(x+dp(40),line-dp(11),x+dp(44),line+dp(11),dp(2),dp(2),paint);
+                    float ring = kind == 2 ? t*2 % 1 : t;
+                    paint.setAlpha((int)(170*(1-ring)));
+                    c.drawCircle(x+dp(42),line,dp(8)+dp(22)*ring,paint);
+                    paint.setAlpha(255);
+                    paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    paint.setTextSize(dp(21));
+                    c.drawText(kind == 2 ? "×2" : "♫",x,y+dp(8),paint);
+                } else {
+                    paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    paint.setTextSize(dp(11));
+                    c.drawText(clock, x, y-dp(51), paint);
+                    for (int i=-1;i<=1;i++) {
+                        paint.setAlpha(65);
+                        c.drawRoundRect(x+i*dp(21)-dp(6),y-dp(39),x+i*dp(21)+dp(6),
+                                y-dp(26)+dp(76)*t,dp(6),dp(6),paint);
+                        paint.setAlpha(255);
+                        c.drawCircle(x+i*dp(21), y-dp(33)+dp(76)*t,dp(7),paint);
+                    }
+                }
+            }
+        };
+        root.addView(sample, MATCH_PARENT, dp(174));
+        TextView replay = text(getString(R.string.va_replay),15,mAccent,true);
+        replay.setGravity(Gravity.CENTER);
+        replay.setMinHeight(dp(48));
+        replay.setOnClickListener(v -> sample.performClick());
+        append(root,replay);
+    }
+
+    private void chooseApp135() {
+        Context c = requireContext();
+        android.content.pm.LauncherApps apps = c.getSystemService(android.content.pm.LauncherApps.class);
+        java.util.List<android.content.pm.LauncherActivityInfo> list =
+                new java.util.ArrayList<>(apps.getActivityList(null, android.os.Process.myUserHandle()));
+        list.sort(java.util.Comparator.comparing(i -> i.getLabel().toString(), String.CASE_INSENSITIVE_ORDER));
+        CharSequence[] names = new CharSequence[list.size()];
+        for (int i=0; i<list.size(); i++) names[i]=list.get(i).getLabel();
+        new android.app.AlertDialog.Builder(c).setTitle(R.string.va135_app)
+                .setItems(names, (dialog, index) -> {
+                    if (Settings.Secure.putString(c.getContentResolver(), "va135_app",
+                            list.get(index).getComponentName().flattenToString())) save("va135_back",8);
+                }).setOnDismissListener(d -> redraw()).show();
+    }
+
+    private void gestures135(LinearLayout root) {
+        Context c = requireContext();
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        boolean flash = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH);
+        android.hardware.SensorManager sm = c.getSystemService(android.hardware.SensorManager.class);
+        boolean back = false;
+        try {
+            if (sm != null) for (android.hardware.Sensor s : sm.getSensorList(android.hardware.Sensor.TYPE_ALL)) {
+                if (s.getType() == 65581 && "com.motorola.sensor.tap".equals(s.getStringType())) back = true;
+            }
+        } catch (RuntimeException ignored) { back = false; }
+        if (back) {
+            section(root, R.string.va135_back);
+            gestureCard(root,1);
+            int[] labels = {R.string.atelier_off, R.string.va135_shot, R.string.va135_torch,
+                    R.string.va135_camera, R.string.va135_play, R.string.va135_next,
+                    R.string.va135_notifications, R.string.va135_quick, R.string.va135_app,
+                    R.string.va135_lock};
+            java.util.ArrayList<Integer> actions = new java.util.ArrayList<>();
+            java.util.ArrayList<String> titles = new java.util.ArrayList<>();
+            for (int i=0; i<labels.length; i++) {
+                if (i==2 && !flash || i==3 && !pm.hasSystemFeature(
+                        android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) continue;
+                actions.add(i);
+                titles.add(getString(labels[i]));
+            }
+            int active = read("va135_back");
+            radioList(root,titles.toArray(new String[0]),actions.indexOf(active),index -> {
+                int action = actions.get(index);
+                if (action == 8) chooseApp135();
+                else if (save("va135_back", action)) redraw();
+            });
+            if (active == 8) shortcut(root,R.array.va_apps,R.string.va135_app,this::chooseApp135);
+        }
+        if (pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN_MULTITOUCH_DISTINCT)
+                || pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN_MULTITOUCH_JAZZHAND)) {
+            gestureCard(root,0);
+            toggle(root,R.string.va135_three,read("va135_three")==1,on -> save("va135_three",on?1:0));
+        }
+        if (new com.android.settings.gestures.DoubleTapPowerPreferenceController(c,
+                "gesture_double_tap_power_input_summary").isAvailable()) {
+            section(root,R.string.va135_power);
+            gestureCard(root,2);
+            if (flash) toggle(root,R.string.va135_torch_override,read("va135_power")==1,on -> {
+                if (!save("va135_power",on?1:0)) return false;
+                redraw();
+                return true;
+            });
+            if (read("va135_power")==0 || !flash) shortcut(root,R.array.va_system,
+                    R.string.va135_power_default, () -> new SubSettingLauncher(c)
+                    .setDestination(com.android.settings.gestures.DoubleTapPowerSettings.class.getName())
+                    .setSourceMetricsCategory(SettingsEnums.SETTINGS_HOMEPAGE).launch());
+        }
+        section(root,R.string.va135_vol);
+        gestureCard(root,3);
+        String music = LineageSettings.System.VOLBTN_MUSIC_CONTROLS;
+        toggle(root,R.string.va135_music,LineageSettings.System.getInt(c.getContentResolver(),
+                music,1)==1,on -> writeLineage(music,on?1:0));
+    }
+
     private void controlsPage(LinearLayout root) {
+        shortcut(root, R.array.va_system, R.string.va135_center,
+                () -> choose("va135_center", R.string.va135_center));
+        shortcut(root, R.array.va_data, R.string.va135_player,
+                () -> choose("va135_player", R.string.va135_player));
         boolean separate = read(SIDE_PANELS) == 1;
         boolean swapped = read(SWAP_SIDES) == 1;
         panelSample(root);
@@ -1557,6 +1822,9 @@ public final class ValkyAtelierFragment extends Fragment {
     private boolean renderPage(LinearLayout root) {
         if (mPage == null) return false;
         switch (mPage) {
+            case "va135_center" -> panel135(root);
+            case "va135_player" -> player135(root);
+            case "va135_gestures" -> gestures135(root);
             case EDGE -> edgePage(root);
             case SLEEP -> transitionPage(root);
             case FONTS -> fontsPage(root);
@@ -2101,6 +2369,10 @@ public final class ValkyAtelierFragment extends Fragment {
                 getString(R.string.va131_summary), () -> choose(ALERT, R.string.va131_alerts)),
                 tile(R.array.va_sun, R.string.va133_title, getString(R.string.va133_sub),
                 () -> choose(BRIGHT, R.string.va133_title)), compact);
+        pair(root, tile(R.array.va_gestures, R.string.va135_gestures,
+                getString(R.string.va135_gestures_sub), () -> choose("va135_gestures", R.string.va135_gestures)),
+                tile(R.array.va_data, R.string.va135_player, getString(R.string.va135_player_sub),
+                () -> choose("va135_player", R.string.va135_player)), compact);
         root.addView(tile(R.array.va_gestures, R.string.va_anim,
                 getString(UserHandle.myUserId() == 0 ? R.string.va_effects : R.string.va_secondary),
                 () -> choose(EFFECTS, R.string.va_anim)), MATCH_PARENT, WRAP_CONTENT);
