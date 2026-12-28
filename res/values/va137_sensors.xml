@@ -1,0 +1,22 @@
+<resources>
+    <string name="va137_camera_idle">Automatically block camera access</string>
+    <string name="va137_mic_idle">Automatically block microphone access</string>
+    <string name="va137_never">Never</string>
+    <string name="va137_sensor_idle_summary">%1$s of inactivity. If unlocking is required, access is blocked when you unlock.</string>
+    <string-array name="va137_idle_labels">
+        <item>@string/va137_never</item>
+        <item>1 minute</item>
+        <item>5 minutes</item>
+        <item>10 minutes</item>
+        <item>15 minutes</item>
+        <item>30 minutes</item>
+    </string-array>
+    <string-array name="va137_idle_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>30</item>
+    </string-array>
+</resources>

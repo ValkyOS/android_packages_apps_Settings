@@ -70,6 +70,16 @@
             settings:controller="com.android.settings.privacy.CameraToggleController"
             android:order="45" />
 
+        <ListPreference
+            android:key="valky_camera_idle_minutes"
+            android:title="@string/va137_camera_idle"
+            android:dialogTitle="@string/va137_camera_idle"
+            android:entries="@array/va137_idle_labels"
+            android:entryValues="@array/va137_idle_values"
+            android:persistent="false"
+            android:order="46"
+            settings:controller="com.android.settings.privacy.SensorIdlePreferenceController" />
+
         <!-- Microphone toggle -->
         <com.android.settingslib.RestrictedSwitchPreference
             android:key="privacy_mic_toggle"
@@ -77,6 +87,16 @@
             android:summary="@string/mic_toggle_description"
             settings:controller="com.android.settings.privacy.MicToggleController"
             android:order="50" />
+
+        <ListPreference
+            android:key="valky_mic_idle_minutes"
+            android:title="@string/va137_mic_idle"
+            android:dialogTitle="@string/va137_mic_idle"
+            android:entries="@array/va137_idle_labels"
+            android:entryValues="@array/va137_idle_values"
+            android:persistent="false"
+            android:order="51"
+            settings:controller="com.android.settings.privacy.SensorIdlePreferenceController" />
 
         <!-- Clipboard access notifications -->
         <SwitchPreferenceCompat

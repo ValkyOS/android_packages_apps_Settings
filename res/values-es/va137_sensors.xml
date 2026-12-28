@@ -1,0 +1,14 @@
+<resources>
+    <string name="va137_camera_idle">Bloquear automáticamente la cámara</string>
+    <string name="va137_mic_idle">Bloquear automáticamente el micrófono</string>
+    <string name="va137_never">Nunca</string>
+    <string name="va137_sensor_idle_summary">Tras %1$s sin uso. Si el sistema requiere desbloquear el teléfono, el bloqueo se aplica al desbloquearlo.</string>
+    <string-array name="va137_idle_labels">
+        <item>@string/va137_never</item>
+        <item>1 minuto</item>
+        <item>5 minutos</item>
+        <item>10 minutos</item>
+        <item>15 minutos</item>
+        <item>30 minutos</item>
+    </string-array>
+</resources>
