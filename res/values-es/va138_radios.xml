@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="va138_nfc_off">Apagar NFC automáticamente</string>
+    <string name="va138_bluetooth_off">Apagar Bluetooth automáticamente</string>
+    <string name="va138_nfc_delay">%1$s sin etiquetas ni lectores conectados.</string>
+    <string name="va138_bluetooth_delay">%1$s sin dispositivos conectados.</string>
+    <string-array name="va138_radio_labels">
+        <item>Nunca</item>
+        <item>1 minuto</item>
+        <item>5 minutos</item>
+        <item>10 minutos</item>
+        <item>15 minutos</item>
+        <item>30 minutos</item>
+        <item>1 hora</item>
+    </string-array>
+</resources>

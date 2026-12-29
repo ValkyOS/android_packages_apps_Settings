@@ -25,6 +25,15 @@
         settings:userRestriction="no_near_field_communication_radio"
         settings:controller="com.android.settings.nfc.NfcPreferenceController"/>
 
+    <ListPreference
+        android:key="valky_nfc_auto_off_ms"
+        android:title="@string/va138_nfc_off"
+        android:dialogTitle="@string/va138_nfc_off"
+        android:entries="@array/va138_radio_labels"
+        android:entryValues="@array/va138_radio_values"
+        android:persistent="false"
+        settings:controller="com.android.settings.connecteddevice.RadioIdlePreferenceController"/>
+
     <com.android.settingslib.widget.IllustrationPreference
         android:key="nfc_detection_point"
         settings:searchable="false"

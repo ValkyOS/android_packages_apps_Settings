@@ -25,6 +25,15 @@
         android:summary="@string/bluetooth_screen_auto_on_summary"
         settings:controller="com.android.settings.bluetooth.BluetoothAutoOnPreferenceController"/>
 
+    <ListPreference
+        android:key="valky_bluetooth_auto_off_ms"
+        android:title="@string/va138_bluetooth_off"
+        android:dialogTitle="@string/va138_bluetooth_off"
+        android:entries="@array/va138_radio_labels"
+        android:entryValues="@array/va138_radio_values"
+        android:persistent="false"
+        settings:controller="com.android.settings.connecteddevice.RadioIdlePreferenceController"/>
+
     <Preference
         android:key="bluetooth_screen_bt_pair_rename_devices"
         android:title="@string/bluetooth_device_name"

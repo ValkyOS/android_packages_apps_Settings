@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="va138_nfc_off">Turn off NFC automatically</string>
+    <string name="va138_bluetooth_off">Turn off Bluetooth automatically</string>
+    <string name="va138_nfc_delay">%1$s without connected tags or readers.</string>
+    <string name="va138_bluetooth_delay">%1$s without any connected devices.</string>
+    <string-array name="va138_radio_labels">
+        <item>Never</item>
+        <item>1 minute</item>
+        <item>5 minutes</item>
+        <item>10 minutes</item>
+        <item>15 minutes</item>
+        <item>30 minutes</item>
+        <item>1 hour</item>
+    </string-array>
+    <string-array name="va138_radio_values" translatable="false">
+        <item>0</item>
+        <item>60000</item>
+        <item>300000</item>
+        <item>600000</item>
+        <item>900000</item>
+        <item>1800000</item>
+        <item>3600000</item>
+    </string-array>
+</resources>
