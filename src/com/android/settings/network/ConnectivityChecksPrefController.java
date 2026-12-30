@@ -1,6 +1,8 @@
 package com.android.settings.network;
 
 import android.content.Context;
+import android.content.Intent;
+import android.os.UserHandle;
 import android.ext.settings.ConnChecksSetting;
 
 import androidx.preference.PreferenceScreen;
@@ -13,6 +15,16 @@ public class ConnectivityChecksPrefController extends IntSettingPrefController {
 
     public ConnectivityChecksPrefController(Context ctx, String key) {
         super(ctx, key, ConnChecksSetting.SYS_PROP);
+    }
+
+    @Override
+    protected boolean setValue(int val) {
+        if (!super.setValue(val)) return false;
+        // This is a system-wide property. NetworkStack reads the value itself.
+        mContext.sendBroadcastAsUser(new Intent("org.valkyos.action.CONNECTIVITY_CHECKS_CHANGED")
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY), UserHandle.SYSTEM,
+                "android.permission.MAINLINE_NETWORK_STACK");
+        return true;
     }
 
     @Override
