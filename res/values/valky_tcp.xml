@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="valky_tcp_title">TCP congestion control</string>
+    <string name="valky_tcp_summary">%1$s · Applies to new TCP connections on this device for all users.</string>
+    <string name="valky_tcp_applying">Applying change…</string>
+    <string name="valky_tcp_error">Could not confirm the change. Check the active algorithm.</string>
+    <string-array name="valky_tcp_labels">
+        <item>CUBIC (default) — adjusts the sending rate in response to packet loss</item>
+        <item>BBR — estimates bandwidth and round-trip time</item>
+    </string-array>
+    <string-array name="valky_tcp_values" translatable="false">
+        <item>cubic</item>
+        <item>bbr</item>
+    </string-array>
+</resources>

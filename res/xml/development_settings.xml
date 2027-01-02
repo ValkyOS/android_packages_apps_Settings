@@ -338,6 +338,14 @@
             android:title="@string/mobile_data_always_on"
             android:summary="@string/mobile_data_always_on_summary" />
 
+        <ListPreference
+            android:key="valky_tcp_congestion"
+            android:title="@string/valky_tcp_title"
+            android:dialogTitle="@string/valky_tcp_title"
+            android:entries="@array/valky_tcp_labels"
+            android:entryValues="@array/valky_tcp_values"
+            android:persistent="false" />
+
         <SwitchPreferenceCompat
             android:key="tethering_hardware_offload"
             android:title="@string/tethering_hardware_offload"

@@ -559,6 +559,7 @@ public class DevelopmentSettingsDashboardFragment extends RestrictedDashboardFra
             controllers.add(new WifiNonPersistentMacRandomizationPreferenceController(context));
         }
         controllers.add(new MobileDataAlwaysOnPreferenceController(context));
+        controllers.add(new TcpCongestionPreferenceController(context));
         controllers.add(new TetheringHardwareAccelPreferenceController(context));
         controllers.add(new NfcSnoopLogPreferenceController(context, fragment));
         controllers.add(new NfcVerboseVendorLogPreferenceController(context, fragment));

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="valky_tcp_title">Control de congestión TCP</string>
+    <string name="valky_tcp_summary">%1$s · Se aplica a las nuevas conexiones TCP de todos los usuarios de este dispositivo.</string>
+    <string name="valky_tcp_applying">Aplicando el cambio…</string>
+    <string name="valky_tcp_error">No se pudo confirmar el cambio. Revisá el algoritmo activo.</string>
+    <string-array name="valky_tcp_labels">
+        <item>CUBIC (predeterminado) — ajusta la velocidad de envío ante la pérdida de paquetes</item>
+        <item>BBR — estima el ancho de banda y el tiempo de ida y vuelta</item>
+    </string-array>
+</resources>
